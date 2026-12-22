@@ -285,6 +285,31 @@
     }
   }
 
+  /* Demo fireball: press F during play. Visual only. */
+  function demoFireball() {
+    if (!running) return;
+    const gs = window.gameState;
+    const dir = facing < 0 ? -1 : 1;
+    const cx = px + (PLAYER_W * gs.size) / 2;
+    const cy = py + (PLAYER_H * gs.size) * 0.45;
+    const size = 12;
+    const b = document.createElement("i");
+    b.className = "cheat-shot";
+    b.style.width = b.style.height = size + "px";
+    b.style.left = (cx - size / 2) + "px";
+    b.style.top = (cy - size / 2) + "px";
+    b.style.setProperty("--sx", (dir * 420) + "px");
+    b.style.setProperty("--sy", "0px");
+    b.style.animationDuration = "650ms";
+    stage.appendChild(b);
+    setTimeout(() => {
+      if (!b.parentNode) return;
+      spawnPuff(cx + dir * 420, cy, 10, "fire");
+      b.remove();
+    }, 640);
+    spawnPuff(cx + dir * 14, cy, 4, "fire");
+  }
+
   /* Big fire burst when a cheat turns on. */
   function cheatBurst() {
     const gs = window.gameState;
@@ -709,11 +734,20 @@
   }
 
   /* ═══════════ input ═══════════ */
+  let lastShotT = -99;
   document.addEventListener("keydown", e => {
     keys[e.key.toLowerCase()] = true;
     if (e.key === " ") e.preventDefault();
     if (e.key === "`" && !e.repeat) { e.preventDefault(); toggleStatePanel(); }
     const k = e.key.toLowerCase();
+
+    // F fires a demo fireball. It never goes into the cheat buffer,
+    // so cheat typing still works when you press F by mistake.
+    if (k === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (t - lastShotT >= 8) { lastShotT = t; demoFireball(); }
+      return;
+    }
 
     // Feed letter keys into the cheat buffer and match a code suffix.
     if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && /^[a-z]$/.test(k)) {
