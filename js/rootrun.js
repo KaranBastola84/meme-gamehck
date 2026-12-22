@@ -20,7 +20,10 @@
   const PLAYER_W = 28, PLAYER_H = 42;
 
   function freshState() {
-    return { speed: 4.4, jumpPower: 18, size: 1, health: 100, coins: 0 };
+    return {
+      speed: 4.4, jumpPower: 18, size: 1, health: 100, coins: 0,
+      invincible: false, gravity: 1, fly: false, ghost: false,
+    };
   }
   window.gameState = freshState();
 
@@ -45,6 +48,7 @@
   const stageFrame = document.getElementById("stage-frame");
   const hintbar = document.getElementById("hintbar");
   const hintText = document.getElementById("hintText");
+  const hintCheat = document.getElementById("hintCheat");
   const hintCost = document.getElementById("hintCost");
   const hintBtn = document.getElementById("hintBtn");
   const levelStrip = document.getElementById("levelStrip");
@@ -61,7 +65,23 @@
   };
   let lastHud = { speed: "", jump: "", size: "", coins: "", health: "" };
 
-  /* ═══════════ hint purchase system (unchanged behaviour) ═══════════ */
+  /* ═══════════ hint purchase system ═══════════
+     Every bought hint also shows one useful cheat code for the level. */
+  function renderHint() {
+    const l = LEVELS[currentLevelIndex];
+    hintText.textContent = l.hint;
+    if (l.cheatTip) {
+      hintCheat.hidden = false;
+      hintCheat.textContent = "⚡ Cheat: " + l.cheatTip;
+    } else {
+      hintCheat.hidden = true;
+      hintCheat.textContent = "";
+    }
+    hintCost.textContent = "";
+    hintBtn.disabled = true;
+    hintBtn.textContent = "Unlocked ✓";
+  }
+
   hintBtn.addEventListener("click", function () {
     if (hintRevealed) return;
     const l = LEVELS[currentLevelIndex];
@@ -71,16 +91,15 @@
     gs.coins -= cost;
     hintRevealed = true;
     hintsUnlocked[currentLevelIndex] = true;
-    hintText.textContent = l.hint;
-    hintCost.textContent = "";
-    hintBtn.disabled = true;
-    hintBtn.textContent = "Hint Unlocked!";
+    renderHint();
+    // Small golden fire burst on the player when a hint unlocks.
+    spawnPuff(px + (PLAYER_W * gs.size) / 2, py + (PLAYER_H * gs.size) / 2, 14, "coin");
     showToast("💡 Hint unlocked! (-" + cost + " coins)");
   });
 
-  function showToast(msg) {
+  function showToast(msg, cls) {
     const t = document.createElement("div");
-    t.className = "hint-toast";
+    t.className = "hint-toast" + (cls ? " " + cls : "");
     t.textContent = msg;
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 2500);
@@ -93,15 +112,14 @@
     const l = LEVELS[currentLevelIndex];
     if (hintsUnlocked[currentLevelIndex]) {
       hintRevealed = true;
-      hintText.textContent = l.hint;
-      hintCost.textContent = "";
-      hintBtn.disabled = true;
-      hintBtn.textContent = "Unlocked ✓";
+      renderHint();
     } else {
       hintRevealed = false;
       const cost = l.hintCost || 20;
       const gs = window.gameState;
       hintText.textContent = "🔒 Hint locked — spend " + cost + " coins to reveal";
+      hintCheat.hidden = true;
+      hintCheat.textContent = "";
       hintCost.textContent = "Need: " + cost + " | Have: " + gs.coins;
       hintBtn.disabled = gs.coins < cost;
       hintBtn.textContent = "Buy Hint (" + cost + ")";
@@ -224,12 +242,14 @@
   function spawnPuff(x, y, n, kind) {
     const colors =
       kind === "coin" ? ["#fff6c8", "#ffd23e", "#ff9d1f", "#ffffff"] :
+      kind === "fire" ? ["#fff3b0", "#ffd23e", "#ff9d1f", "#ff5722", "#e0241d"] :
+      kind === "cheat" ? ["#7cff8a", "#d6ffdd", "#ffd23e", "#ffffff"] :
       kind === "jump" ? ["#f2e3cb", "#d9bc93", "#b68c5c"] :
                          ["#efe4cf", "#cfc0a4", "#a89a80"];
-    const reach = kind === "coin" ? 30 : kind === "dust" ? 16 : 22;
+    const reach = kind === "fire" ? 46 : kind === "coin" ? 30 : kind === "dust" ? 16 : 22;
     for (let i = 0; i < n; i++) {
       const p = document.createElement("i");
-      p.className = "fxp";
+      p.className = kind === "fire" ? "fxp fire" : "fxp";
       const ang = Math.random() * Math.PI * 2;
       const dist = reach * (0.45 + Math.random() * 0.9);
       const dx = Math.cos(ang) * dist;
@@ -245,6 +265,42 @@
       stage.appendChild(p);
       setTimeout(() => p.remove(), 1300);
     }
+  }
+
+  /* Fire shots that fly out from the player when a cheat turns on. */
+  function fireCheatShots(x, y, count) {
+    const dir = facing < 0 ? -1 : 1;
+    for (let i = 0; i < count; i++) {
+      const b = document.createElement("i");
+      b.className = "cheat-shot";
+      const size = 6 + Math.random() * 5;
+      b.style.width = b.style.height = size.toFixed(1) + "px";
+      b.style.left = x + "px";
+      b.style.top = (y + (Math.random() * 30 - 15)) + "px";
+      b.style.setProperty("--sx", (dir * (120 + Math.random() * 200)).toFixed(0) + "px");
+      b.style.setProperty("--sy", ((Math.random() - 0.5) * 160).toFixed(0) + "px");
+      b.style.animationDuration = (520 + Math.random() * 300).toFixed(0) + "ms";
+      stage.appendChild(b);
+      setTimeout(() => b.remove(), 950);
+    }
+  }
+
+  /* Big fire burst when a cheat turns on. */
+  function cheatBurst() {
+    const gs = window.gameState;
+    const cx = px + (PLAYER_W * gs.size) / 2;
+    const cy = py + (PLAYER_H * gs.size) / 2;
+    spawnPuff(cx, cy, 18, "cheat");
+    spawnPuff(cx, cy, 16, "fire");
+    fireCheatShots(cx, cy, 7);
+  }
+
+  /* Player look for some cheats: ghost, monster, fire aura. */
+  function syncCheatFx() {
+    if (!playerEl) return;
+    playerEl.classList.toggle("fx-ghost", activeCheats.has("BHOOT"));
+    playerEl.classList.toggle("fx-monster", activeCheats.has("THULO"));
+    playerEl.classList.toggle("fx-amar", activeCheats.has("AMAR"));
   }
 
   function damageFx() {
@@ -305,9 +361,11 @@
     window.gameState = freshState();
     if (lvl.speedLock) window.gameState.speed = lvl.speedLock;
     if (lvl.healthLock) window.gameState.health = lvl.healthLock;
+    resetCheats();
 
     px = 40;
     py = GROUND_Y - PLAYER_H;
+    pX = null; pY = null; pS = null;
     vx = 0; vy = 0;
     onGround = true;
     loseOverlay.classList.remove("show");
@@ -525,11 +583,156 @@
     running = false;
   }
 
+  /* ═══════════ GTA-style cheat codes ═══════════
+     Type a word during play (no modifiers). Codes change the same
+     gameState values the manual teaches students to edit. Easy way
+     to demo: "cheats are just client-side state, wrapped in a word".
+     No code starts with R, so "R = reset" never fights a cheat. */
+  /* `code` = Nepali word, `alias` = old GTA word. Both work when typed. */
+  const CHEATS = [
+    { code: "DHAN", alias: "HESOYAM", label: "Full Health + 10000 Coins", apply: gs => { gs.health = 999; gs.coins += 10000; } },
+    { code: "JYAN", alias: "ASPIRINE", label: "Full Health", apply: gs => { gs.health = 999; } },
+    { code: "UDA", alias: "HOPTOIT", label: "Super Jump", apply: gs => { gs.jumpPower = 30; } },
+    { code: "XITO", alias: "GOTTAGOFAST", label: "Super Speed", apply: gs => { gs.speed = 15; } },
+    { code: "AMAR", alias: "GODMODE", label: "No Damage", apply: gs => { gs.invincible = true; } },
+    { code: "SANO", alias: "SHRINKME", label: "Half Size", apply: gs => { gs.size = 0.5; } },
+    { code: "AKASH", alias: "MOONWALK", label: "Low Gravity", apply: gs => { gs.gravity = 0.5; } },
+    { code: "UDNA", alias: "ROCKETMAN", label: "Fly (hold Space)", apply: gs => { gs.fly = true; } },
+    { code: "BHOOT", alias: "GHOSTWALK", label: "Walk Through Walls", apply: gs => { gs.ghost = true; } },
+    { code: "THULO", alias: "BIGHEAD", label: "Double Size", apply: gs => { gs.size = 2; } },
+    { code: "PAISA", alias: "COINRAIN", label: "Add 500 Coins", apply: gs => { gs.coins += 500; } },
+    { code: "SABAI", alias: "SANANDREAS", label: "Activate All Cheats", all: true, apply: null },
+  ];
+  const activeCheats = new Set();
+  let cheatBuffer = "";
+  let cheatTimer = 0;
+  const cheatLine = document.getElementById("cheatLine");
+  const cheatTyping = document.getElementById("cheatTyping");
+  const statePanel = document.getElementById("statePanel");
+  const stateFields = {};
+  ["speed", "jumpPower", "size", "health", "coins", "invincible", "gravity", "fly", "ghost"].forEach(k => {
+    stateFields[k] = document.getElementById("sp" + k.charAt(0).toUpperCase() + k.slice(1));
+  });
+  const lastPanel = {};
+
+  function updateCheatTyping() {
+    if (!cheatTyping) return;
+    if (!cheatBuffer) {
+      cheatTyping.hidden = true;
+      cheatTyping.textContent = "";
+      return;
+    }
+    cheatTyping.hidden = false;
+    cheatTyping.textContent = "⌨ " + cheatBuffer.slice(-16);
+  }
+
+  function cheatFlash() {
+    stageFrame.classList.remove("cheat-flash");
+    void stageFrame.offsetWidth;
+    stageFrame.classList.add("cheat-flash");
+    setTimeout(() => stageFrame.classList.remove("cheat-flash"), 500);
+  }
+
+  /* Live view of window.gameState. Useful in class: show the values change. */
+  function updateStatePanel() {
+    if (!statePanel || statePanel.hidden) return;
+    const gs = window.gameState;
+    const vals = {
+      speed: gs.speed.toFixed(1),
+      jumpPower: gs.jumpPower.toFixed(1),
+      size: gs.size.toFixed(2),
+      health: String(Math.max(0, Math.round(gs.health))),
+      coins: String(gs.coins),
+      invincible: String(!!gs.invincible),
+      gravity: String(gs.gravity),
+      fly: String(!!gs.fly),
+      ghost: String(!!gs.ghost),
+    };
+    for (const k in vals) {
+      if (lastPanel[k] === vals[k]) continue;
+      lastPanel[k] = vals[k];
+      const field = stateFields[k];
+      if (!field) continue;
+      field.textContent = vals[k];
+      field.classList.toggle("on", vals[k] === "true");
+    }
+  }
+
+  function toggleStatePanel() {
+    if (!statePanel) return;
+    statePanel.hidden = !statePanel.hidden;
+    if (!statePanel.hidden) updateStatePanel();
+  }
+
+  function updateCheatLine() {
+    if (!cheatLine) return;
+    if (activeCheats.size === 0) {
+      cheatLine.hidden = true;
+      cheatLine.textContent = "";
+    } else {
+      cheatLine.hidden = false;
+      cheatLine.textContent = "⌨ CHEATS ACTIVE: " + Array.from(activeCheats).join(" · ");
+    }
+  }
+
+  function applyCheat(cheat) {
+    activeCheats.add(cheat.code);
+    if (cheat.apply) cheat.apply(window.gameState);
+  }
+
+  function activateCheat(cheat) {
+    cheatFlash();
+    if (cheat.all) {
+      CHEATS.forEach(c => { if (!c.all) applyCheat(c); });
+      syncCheatFx();
+      cheatBurst();
+      updateCheatLine();
+      showToast("⚡ CHEAT ACTIVATED: " + cheat.code + " — All cheats ON", "cheat");
+      return;
+    }
+    applyCheat(cheat);
+    syncCheatFx();
+    cheatBurst();
+    updateCheatLine();
+    showToast("⚡ CHEAT ACTIVATED: " + cheat.code + " (" + cheat.alias + ") — " + cheat.label, "cheat");
+  }
+
+  /* Cheats last only for the current level. Every level load clears them. */
+  function resetCheats() {
+    if (activeCheats.size > 0) showToast("🧹 Cheats reset for the new level");
+    activeCheats.clear();
+    cheatBuffer = "";
+    clearTimeout(cheatTimer);
+    syncCheatFx();
+    updateCheatTyping();
+    updateCheatLine();
+  }
+
   /* ═══════════ input ═══════════ */
   document.addEventListener("keydown", e => {
     keys[e.key.toLowerCase()] = true;
     if (e.key === " ") e.preventDefault();
-    if (e.key.toLowerCase() === "r") {
+    if (e.key === "`" && !e.repeat) { e.preventDefault(); toggleStatePanel(); }
+    const k = e.key.toLowerCase();
+
+    // Feed letter keys into the cheat buffer and match a code suffix.
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && /^[a-z]$/.test(k)) {
+      cheatBuffer += k.toUpperCase();
+      if (cheatBuffer.length > 32) cheatBuffer = cheatBuffer.slice(-32);
+      updateCheatTyping();
+      clearTimeout(cheatTimer);
+      cheatTimer = setTimeout(() => { cheatBuffer = ""; updateCheatTyping(); }, 3000);
+      const matched = CHEATS.find(c => cheatBuffer.endsWith(c.code) || cheatBuffer.endsWith(c.alias));
+      if (matched) {
+        cheatBuffer = "";
+        clearTimeout(cheatTimer);
+        updateCheatTyping();
+        activateCheat(matched);
+        return;
+      }
+    }
+
+    if (k === "r" && cheatBuffer === "") {
       loadLevel(currentLevelIndex);
       running = true;
     }
@@ -584,18 +787,23 @@
         break;
       }
     }
-    if (!blockedByTunnel) px += vx;
+    if (!blockedByTunnel || gs.ghost) px += vx;
     px = Math.max(0, Math.min(STAGE_W - w, px));
 
-    // ── jump ──
-    if ((keys[" "] || keys["arrowup"] || keys["w"]) && onGround) {
+    // ── jump / fly ──
+    const upHeld = keys[" "] || keys["arrowup"] || keys["w"];
+    if (gs.fly && upHeld) {
+      vy = -6;
+      onGround = false;
+    } else if (upHeld && onGround) {
       vy = -gs.jumpPower;
       onGround = false;
       spawnPuff(px + w / 2, py + h, 5, "jump");
     }
 
-    vy += GRAVITY;
+    vy += GRAVITY * gs.gravity;
     py += vy;
+    if (gs.fly && py < 0) { py = 0; vy = 0; }
 
     // ── platform collisions ──
     onGround = false;
@@ -668,8 +876,7 @@
       const s = ent.spikes[si];
       if (px + w > s.x && px < s.x + s.w &&
           py + h > s.y && py < s.y + s.h) {
-        gs.health -= 100;
-        damageFx();
+        if (!gs.invincible) { gs.health -= 100; damageFx(); }
       }
     }
 
@@ -679,7 +886,7 @@
       s.el.style.left = cx + "px";
       if (px + w > cx && px < cx + s.w &&
           py + h > s.y && py < s.y + s.h) {
-        if (hurtCooldown <= 0) {
+        if (hurtCooldown <= 0 && !gs.invincible) {
           gs.health -= 34; hurtCooldown = 40;
           damageFx();
         }
@@ -692,7 +899,7 @@
       sb.el.style.left = cx + "px";
       if (px + w > cx && px < cx + sb.w &&
           py + h > sb.y && py < sb.y + sb.h) {
-        if (hurtCooldown <= 0) {
+        if (hurtCooldown <= 0 && !gs.invincible) {
           gs.health -= 50; hurtCooldown = 50;
           damageFx();
         }
@@ -710,7 +917,7 @@
         const hitY = fb.y + Math.sin(angle) * fb.armLen * frac;
         if (px + w > hitX - 6 && px < hitX + 6 &&
             py + h > hitY - 6 && py < hitY + 6) {
-          if (hurtCooldown <= 0) {
+          if (hurtCooldown <= 0 && !gs.invincible) {
             gs.health -= 40; hurtCooldown = 45;
             damageFx();
           }
@@ -750,7 +957,7 @@
       g.el.classList.toggle("unlocked", unlocked);
       if (!unlocked) {
         if (firstLocked === null) firstLocked = g;
-        if (px + w > g.x && px < g.x + g.w && vx > 0) blockedByGate = true;
+        if (px + w > g.x && px < g.x + g.w && vx > 0 && !gs.ghost) blockedByGate = true;
       }
     }
     if (blockedByGate && firstLocked) px = firstLocked.x - w;
@@ -769,7 +976,9 @@
     if (px !== pX) { pX = px; playerEl.style.left = px + "px"; }
     if (py !== pY) { pY = py; playerEl.style.top = py + "px"; }
     if (gs.size !== pS) {
+      if (pS !== null) py += PLAYER_H * (pS - gs.size); // keep feet in place
       pS = gs.size;
+      pY = py; playerEl.style.top = py + "px";
       playerEl.style.transform = "scale(" + gs.size + ")";
       playerEl.style.transformOrigin = "bottom center";
     }
@@ -808,6 +1017,8 @@
                   "linear-gradient(180deg,#ff9d7a,#e0241d)";
       hud.bar.classList.toggle("low", hp <= 25);
     }
+
+    updateStatePanel();
 
     if (coinsTxt !== lastHud.coinsCheck) {
       lastHud.coinsCheck = coinsTxt;

@@ -54,10 +54,28 @@
         <div class="skies" aria-hidden="true">
           <i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i>
           <i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i>
+          <div class="sky-birds" aria-hidden="true">
+            <span class="sky-bird" style="--y: 46px; --d: 26s; --delay: 0s;"></span>
+            <span class="sky-bird" style="--y: 78px; --d: 34s; --delay: -11s; --s: .8;"></span>
+            <span class="sky-bird" style="--y: 30px; --d: 42s; --delay: -22s; --s: 1.2;"></span>
+          </div>
         </div>
         <div id="stage"></div>
         <div class="stage-vignette" aria-hidden="true"></div>
         <div class="scanlines" aria-hidden="true"></div>
+        <div class="state-panel" id="statePanel" hidden>
+          <div class="state-title">window.gameState</div>
+          <div class="state-row"><span>speed</span><b id="spSpeed">-</b></div>
+          <div class="state-row"><span>jumpPower</span><b id="spJumpPower">-</b></div>
+          <div class="state-row"><span>size</span><b id="spSize">-</b></div>
+          <div class="state-row"><span>health</span><b id="spHealth">-</b></div>
+          <div class="state-row"><span>coins</span><b id="spCoins">-</b></div>
+          <div class="state-row"><span>invincible</span><b id="spInvincible">false</b></div>
+          <div class="state-row"><span>gravity</span><b id="spGravity">1</b></div>
+          <div class="state-row"><span>fly</span><b id="spFly">false</b></div>
+          <div class="state-row"><span>ghost</span><b id="spGhost">false</b></div>
+        </div>
+        <div class="cheat-typing" id="cheatTyping" hidden></div>
         <div class="msg-overlay" id="loseOverlay">
           <h2>GAME OVER</h2>
           <p id="loseReason">You didn't survive that.</p>
@@ -75,15 +93,21 @@
       </div>
 
       <div class="hintbar" id="hintbar">
-        <span class="hint-text" id="hintText">Collect coins to earn hints!</span>
+        <div class="hint-body">
+          <span class="hint-text" id="hintText">Collect coins to earn hints!</span>
+          <span class="hint-cheat" id="hintCheat" hidden></span>
+        </div>
         <span class="hint-cost" id="hintCost"></span>
         <button class="hint-btn" id="hintBtn" disabled>Buy Hint</button>
       </div>
       <div class="controls-note">
         <kbd>←</kbd><kbd>→</kbd> Move &nbsp;
         <kbd>Space</kbd> Jump &nbsp;
-        <kbd>R</kbd> Reset
+        <kbd>R</kbd> Reset &nbsp;
+        <kbd>`</kbd> State panel &nbsp;
+        <kbd>Type</kbd> Type cheat codes while you play — list in the Manual
       </div>
+      <div class="cheat-line" id="cheatLine" hidden></div>
     </div>
 
     <div class="modal-backdrop" id="manualBackdrop">
@@ -128,13 +152,33 @@
           <li><code>Object.freeze()</code> / <code>Object.seal()</code></li>
         </ul>
 
-        <h3>5. Why this matters</h3>
+        <h3>5. Cheat codes (GTA style)</h3>
+        <p>Type these words during play. Each one edits the same values you would edit in the console — just wrapped in a word. Nepali words are the main codes. The old English GTA words still work too.</p>
+        <ul>
+          <li><code>DHAN</code> (or <code>HESOYAM</code>) — full health + 10000 coins</li>
+          <li><code>JYAN</code> (or <code>ASPIRINE</code>) — full health</li>
+          <li><code>UDA</code> (or <code>HOPTOIT</code>) — super jump</li>
+          <li><code>XITO</code> (or <code>GOTTAGOFAST</code>) — super speed</li>
+          <li><code>AMAR</code> (or <code>GODMODE</code>) — no damage from hazards</li>
+          <li><code>SANO</code> (or <code>SHRINKME</code>) — half size</li>
+          <li><code>AKASH</code> (or <code>MOONWALK</code>) — low gravity, floaty jumps</li>
+          <li><code>UDNA</code> (or <code>ROCKETMAN</code>) — fly while you hold Space</li>
+          <li><code>BHOOT</code> (or <code>GHOSTWALK</code>) — walk through gates and tunnels</li>
+          <li><code>THULO</code> (or <code>BIGHEAD</code>) — double size</li>
+          <li><code>PAISA</code> (or <code>COINRAIN</code>) — add 500 coins</li>
+          <li><code>SABAI</code> (or <code>SANANDREAS</code>) — activate all cheats at once</li>
+        </ul>
+        <p>Each level has a buyable hint. The hint also shows one useful cheat code for that level, so new players can learn the cheats as they play.</p>
+        <p>Cheats last only for the current level. Each new level starts with the default values.</p>
+        <p>Press <code>`</code> (backtick key) to open the live <code>window.gameState</code> panel. Watch each value change when a cheat runs.</p>
+
+        <h3>6. Why this matters</h3>
         <p>
           Every value used to decide "did the player win" sits in the player's
           own browser. Nothing is verified server-side. That's the lesson:
           client-side code is never trustworthy for security decisions.
         </p>
-        <h3>6. If stuck</h3>
+        <h3>7. If stuck</h3>
         <p>Spend coins to buy hints — they tell you which variable or technique to try next.</p>
       </div>
     </div>

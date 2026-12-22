@@ -7,6 +7,7 @@ const LEVELS =
             name: "W1-1 // BOOT SEQUENCE",
             hint: "Move with arrows, Space to jump. Reach the flagpole. This is the tutorial.",
             hintCost: 10,
+            cheatTip: "type UDA during play for a super jump. More cheats are in the Manual.",
             dark: false,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [{ x: 400, y: GROUND_Y - 20, w: 22, h: 20 }],
@@ -30,6 +31,7 @@ const LEVELS =
             name: "W1-2 // JUMP TUTORIAL",
             hint: "Bigger gap ahead. Time your jump at the edge for maximum distance.",
             hintCost: 10,
+            cheatTip: "type UDA for a super jump, or XITO for super speed.",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 180, h: 60 },
@@ -56,6 +58,7 @@ const LEVELS =
             name: "W1-3 // VARIABLE HACK",
             hint: "The gap is too wide at default speed. But every value you see in the HUD... lives somewhere in the code. Find it.",
             hintCost: 15,
+            cheatTip: "type XITO for super speed. Cheats reset on every new level.",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 220, h: 60 },
@@ -82,6 +85,7 @@ const LEVELS =
             name: "W2-1 // MEMORY SHRINK",
             hint: "The pipe is too low to walk under. But the 'Size' stat in the HUD isn't just for show... it controls something real.",
             hintCost: 15,
+            cheatTip: "type SANO to become small (half size).",
             dark: false,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [{ x: 200, y: GROUND_Y - 20, w: 22, h: 20 }, { x: 600, y: GROUND_Y - 20, w: 22, h: 20 }],
@@ -105,6 +109,7 @@ const LEVELS =
             name: "W2-2 // DOUBLE PIPE",
             hint: "Two pipes, one spike between. The Size stat and Health stat both matter here. Look at the HUD — they're editable.",
             hintCost: 20,
+            cheatTip: "type SANO for half size, or JYAN for full health.",
             dark: false,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [{ x: 395, y: GROUND_Y - 20, w: 22, h: 20 }],
@@ -125,6 +130,7 @@ const LEVELS =
             name: "W2-3 // PATROL GRID",
             hint: "Three bots patrol this corridor. They're too fast to dodge. What stats control your movement? The HUD knows.",
             hintCost: 20,
+            cheatTip: "type AMAR to take no damage, or XITO for super speed.",
             dark: false,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [{ x: 350, y: GROUND_Y - 20, w: 22, h: 20 }, { x: 600, y: GROUND_Y - 20, w: 22, h: 20 }],
@@ -153,6 +159,7 @@ const LEVELS =
             name: "W3-1 // CREDIT LOCK",
             hint: "The gate demands 500 credits. There aren't enough coins in this level. But where does the 'Coins' number come from?...",
             hintCost: 20,
+            cheatTip: "type PAISA to add 500 coins.",
             dark: false,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [{ x: 350, y: GROUND_Y - 20, w: 22, h: 20 }],
@@ -185,6 +192,7 @@ const LEVELS =
             name: "W3-2 // ELEMENT EDIT",
             hint: "The gate shows 'requires 999' in the DOM. Every element on screen has properties you can read... and write.",
             hintCost: 20,
+            cheatTip: "type PAISA twice to add 1000 coins.",
             dark: false,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [],
@@ -206,6 +214,7 @@ const LEVELS =
             name: "W3-3 // MOVE LOCK",
             hint: "Speed resets to 0.5 every time you start. The lock runs in the code, but the variable itself is still out in the open...",
             hintCost: 25,
+            cheatTip: "type XITO for super speed (15).",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 160, h: 60 },
@@ -232,6 +241,7 @@ const LEVELS =
             name: "W4-1 // PLATFORM JUMP",
             hint: "Blue platforms move horizontally. Time your jumps to land on them and ride across the gaps.",
             hintCost: 25,
+            cheatTip: "type UDNA to fly while you hold Space.",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 140, h: 60 },
@@ -260,6 +270,7 @@ const LEVELS =
             name: "W4-2 // CRUMBLE BRIDGE",
             hint: "Brown blocks crumble when you step on them. Move fast or increase jumpPower to clear them in fewer touches.",
             hintCost: 25,
+            cheatTip: "type XITO for super speed, or UDA for super jump.",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 130, h: 60 },
@@ -290,6 +301,7 @@ const LEVELS =
             name: "W4-3 // CONVEYOR DASH",
             hint: "Conveyor belts push you left or right. Green arrows show direction. Use speed to fight the current or ride it.",
             hintCost: 25,
+            cheatTip: "type XITO for super speed to fight the belt.",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 900, h: 60 },
@@ -320,6 +332,7 @@ const LEVELS =
             name: "W5-1 // INVISIBLE PATH",
             hint: "Platforms are hidden! Walk near them to reveal. But the Elements tab shows everything — even things you can't see.",
             hintCost: 30,
+            cheatTip: "type UDNA to fly over the hidden path (hold Space).",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 130, h: 60 },
@@ -352,6 +365,7 @@ const LEVELS =
             name: "W5-2 // SPIKE GAUNTLET",
             hint: "Spike balls everywhere. Dodging them all is nearly impossible at default stats. The HUD's Health number might need a boost.",
             hintCost: 30,
+            cheatTip: "type JYAN for full health, or AMAR to take no damage.",
             dark: false,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [{ x: 250, y: GROUND_Y - 20, w: 22, h: 20 }, { x: 650, y: GROUND_Y - 20, w: 22, h: 20 }],
@@ -378,6 +392,7 @@ const LEVELS =
             name: "W5-3 // FIRE ROW",
             hint: "Rotating fire bars block the path. Each one has a pivot point and an arm length — they're real DOM elements with real positions.",
             hintCost: 30,
+            cheatTip: "type AMAR to take no damage from fire bars.",
             dark: false,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [{ x: 150, y: GROUND_Y - 20, w: 22, h: 20 }],
@@ -406,6 +421,7 @@ const LEVELS =
             name: "W6-1 // MIXED SIGNALS",
             hint: "Moving platforms over spike pits. One wrong jump and it's over. You might need a jumpPower boost.",
             hintCost: 30,
+            cheatTip: "type UDA for super jump, or UDNA to fly.",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 110, h: 60 },
@@ -440,6 +456,7 @@ const LEVELS =
             name: "W6-2 // INVISIBLE GAUNTLET",
             hint: "Hidden platforms over spikes. One wrong step means death. The DOM holds the layout of every invisible block...",
             hintCost: 30,
+            cheatTip: "type UDNA to fly over the spikes (hold Space).",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 100, h: 60 },
@@ -477,6 +494,7 @@ const LEVELS =
             name: "W6-3 // FULL GAUNTLET",
             hint: "Everything combined. Moving platforms, crumble blocks, fire bars, and spike balls. Or hack everything at once.",
             hintCost: 35,
+            cheatTip: "type SABAI to turn on all cheats at once.",
             dark: false,
             platforms: [
               { x: 0, y: GROUND_Y, w: 90, h: 60 },
@@ -519,6 +537,7 @@ const LEVELS =
             name: "W7-1 // NIGHT SHIFT",
             hint: "Dark skies. Everything moves faster here. You'll need speed=15+ and jumpPower=20+ to survive.",
             hintCost: 35,
+            cheatTip: "type XITO for super speed, or SABAI for all cheats.",
             dark: true,
             platforms: [
               { x: 0, y: GROUND_Y, w: 110, h: 60 },
@@ -563,6 +582,7 @@ const LEVELS =
             name: "W7-2 // CREDIT WALL",
             hint: "Three gates, massive coin requirements. You won't collect enough. The gate values live in the DOM — every attribute is editable.",
             hintCost: 35,
+            cheatTip: "type DHAN to get full health and 10000 coins.",
             dark: true,
             platforms: [{ x: 0, y: GROUND_Y, w: 900, h: 60 }],
             spikes: [{ x: 200, y: GROUND_Y - 20, w: 22, h: 20 }],
@@ -586,6 +606,7 @@ const LEVELS =
             name: "W7-3 // ROOT ACCESS FINAL",
             hint: "The ultimate test. Stats are locked on load, the DOM fights back, and every obstacle is tuned to kill. Time to use everything you've learned.",
             hintCost: 40,
+            cheatTip: "type SABAI to turn on all cheats at once.",
             dark: true,
             platforms: [
               { x: 0, y: GROUND_Y, w: 70, h: 60 },
