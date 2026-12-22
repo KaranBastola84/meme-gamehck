@@ -285,29 +285,43 @@
     }
   }
 
-  /* Demo fireball: press F during play. Visual only. */
-  function demoFireball() {
+  /* Demo fireball. Visual only. With no target, fires straight ahead
+     (F key). With a target point, fires toward it (mouse). */
+  function demoFireball(targetX, targetY) {
     if (!running) return;
     const gs = window.gameState;
-    const dir = facing < 0 ? -1 : 1;
     const cx = px + (PLAYER_W * gs.size) / 2;
     const cy = py + (PLAYER_H * gs.size) * 0.45;
+    const hasTarget = typeof targetX === "number" && typeof targetY === "number";
+    let dx = hasTarget ? targetX - cx : (facing < 0 ? -1 : 1);
+    let dy = hasTarget ? targetY - cy : 0;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    facing = dx < 0 ? -1 : 1;
+    const want = hasTarget ? Math.hypot(targetX - cx, targetY - cy) : 420;
+    const dist = Math.max(50, Math.min(want, 520));
+    let ex = cx + dx * dist;
+    let ey = cy + dy * dist;
+    ex = Math.max(6, Math.min(STAGE_W - 6, ex));
+    ey = Math.max(6, Math.min(STAGE_H - 6, ey));
+    const sx = ex - cx, sy = ey - cy;
     const size = 12;
     const b = document.createElement("i");
     b.className = "cheat-shot";
     b.style.width = b.style.height = size + "px";
     b.style.left = (cx - size / 2) + "px";
     b.style.top = (cy - size / 2) + "px";
-    b.style.setProperty("--sx", (dir * 420) + "px");
-    b.style.setProperty("--sy", "0px");
-    b.style.animationDuration = "650ms";
+    b.style.setProperty("--sx", sx.toFixed(0) + "px");
+    b.style.setProperty("--sy", sy.toFixed(0) + "px");
+    const ms = Math.max(180, Math.min(900, Math.hypot(sx, sy) * 1.6));
+    b.style.animationDuration = ms.toFixed(0) + "ms";
     stage.appendChild(b);
     setTimeout(() => {
       if (!b.parentNode) return;
-      spawnPuff(cx + dir * 420, cy, 10, "fire");
+      spawnPuff(ex, ey, 10, "fire");
       b.remove();
-    }, 640);
-    spawnPuff(cx + dir * 14, cy, 4, "fire");
+    }, ms);
+    spawnPuff(cx + dx * 14, cy + dy * 14, 4, "fire");
   }
 
   /* Big fire burst when a cheat turns on. */
@@ -733,6 +747,37 @@
     updateCheatLine();
   }
 
+  /* ═══════════ mouse aiming ═══════════
+     Click or hold the mouse on the stage to shoot at the pointer. */
+  let mouseDown = false;
+  let aimX = 0, aimY = 0;
+  function pointerWorld(e) {
+    const r = stage.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) * (STAGE_W / r.width),
+      y: (e.clientY - r.top) * (STAGE_H / r.height),
+    };
+  }
+  stage.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    mouseDown = true;
+    const p = pointerWorld(e);
+    aimX = p.x; aimY = p.y;
+    lastShotT = t;
+    demoFireball(aimX, aimY);
+    if (stage.setPointerCapture) {
+      try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+  });
+  stage.addEventListener("pointermove", e => {
+    const p = pointerWorld(e);
+    aimX = p.x; aimY = p.y;
+  });
+  stage.addEventListener("pointerup", () => { mouseDown = false; });
+  stage.addEventListener("pointercancel", () => { mouseDown = false; });
+  stage.addEventListener("pointerleave", () => { mouseDown = false; });
+
   /* ═══════════ input ═══════════ */
   let lastShotT = -99;
   document.addEventListener("keydown", e => {
@@ -795,6 +840,12 @@
     t += 1;
     const gs = window.gameState;
     const wasGrounded = onGround;
+
+    // Hold the mouse to keep firing toward the pointer.
+    if (mouseDown && t - lastShotT >= 8) {
+      lastShotT = t;
+      demoFireball(aimX, aimY);
+    }
 
     const w = PLAYER_W * gs.size;
     const h = PLAYER_H * gs.size;

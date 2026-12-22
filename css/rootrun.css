@@ -151,7 +151,7 @@
         width: 60px; height: 30px; top: 50px; right: 120px;
         box-shadow: 20px -8px 0 8px rgba(255,255,255,0.85), -15px -4px 0 4px rgba(255,255,255,0.85);
       }
-      #stage { position: absolute; inset: 0; z-index: 1; }
+      #stage { position: absolute; inset: 0; z-index: 1; cursor: crosshair; touch-action: none; }
 
       .platform {
         position: absolute;
