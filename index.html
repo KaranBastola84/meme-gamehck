@@ -36,7 +36,13 @@
         <div class="hdr-actions">
           <button class="hdr-btn" id="soundBtn">🔊 Sound: ON</button>
           <button class="hdr-btn" id="openAch">🏆 Achievements</button>
-          <button class="manual-btn" id="openManual">[ ? ] Manual</button>
+          <button
+            class="manual-btn"
+            id="openManual"
+            disabled
+            aria-disabled="true"
+            title="Destroy the ? box on Level 3 to unlock"
+          >[LOCK] Manual</button>
         </div>
       </header>
 
@@ -153,7 +159,7 @@
         </ul>
         <p>Each level has a buyable hint. The hint also shows one useful cheat code for that level, so new players can learn the cheats as they play.</p>
         <p>Cheats last only for the current level. Each new level starts with the default values.</p>
-        <p>Shoot the floating <code>?</code> target in the sky with fireballs. Hit it 3 times to open this Manual.</p>
+        <p>Shoot the floating <code>?</code> target on Level 3 with fireballs. Hit it 3 times to unlock the Manual until you die.</p>
         <p>Press <code>`</code> (backtick key) to open the live <code>window.gameState</code> panel. Watch each value change when a cheat runs.</p>
 
         <h3>2. Change the world from the Console</h3>

@@ -89,6 +89,8 @@
     hintsUnlocked = {};
     activeCheats.clear();
     targetDestroyed = false;
+    updateManualBtn();
+    if (manualBackdrop) manualBackdrop.classList.remove("show");
     saveProgress();
   }
 
@@ -148,11 +150,12 @@
   let playerEl = null;
   let spriteDrawn = "";                 // last sprite key drawn ("pose|dir")
   let pX = null, pY = null, pS = null;  // last-written player style values
+  const MANUAL_LEVEL_INDEX = 2; // Level 3 (W1-3)
   const TARGET = { x: 430, y: 46, w: 46, h: 46, hp: 3 }; // floating "?" target
   let targetEl = null;
   let targetHp = TARGET.hp;
   let targetBroken = false;
-  let targetDestroyed = !!progress.targetDestroyed; // once broken, the target stays gone for all later levels
+  let targetDestroyed = !!progress.targetDestroyed; // unlocked by destroying Level 3 "?" box; resets on death
   let levelStartTime = 0;
   const storySeen = new Set();
   const fallingTimers = new Map();      // entity -> timeout id
@@ -181,6 +184,8 @@
   const achList = document.getElementById("achList");
   const achSummary = document.getElementById("achSummary");
   const achBackdrop = document.getElementById("achBackdrop");
+  const manualBtn = document.getElementById("openManual");
+  const manualBackdrop = document.getElementById("manualBackdrop");
   const soundBtn = document.getElementById("soundBtn");
   const progressBar = document.getElementById("progressBar");
   const progressText = document.getElementById("progressText");
@@ -212,6 +217,22 @@
   }
   function updateSoundBtn() {
     if (soundBtn) soundBtn.textContent = progress.sound ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+  }
+  function updateManualBtn(animate) {
+    if (!manualBtn) return;
+    const unlocked = targetDestroyed;
+    manualBtn.disabled = !unlocked;
+    manualBtn.setAttribute("aria-disabled", String(!unlocked));
+    manualBtn.textContent = unlocked ? "[ ? ] Manual" : "[LOCK] Manual";
+    manualBtn.title = unlocked
+      ? "Open the Field Manual (stays unlocked until you die)"
+      : "Destroy the ? box on Level 3 to unlock";
+    if (animate && unlocked) {
+      manualBtn.classList.remove("just-unlocked");
+      void manualBtn.offsetWidth;
+      manualBtn.classList.add("just-unlocked");
+      setTimeout(() => manualBtn.classList.remove("just-unlocked"), 600);
+    }
   }
 
   /* ═══════════ hint purchase system ═══════════
@@ -494,6 +515,7 @@
       targetDestroyed = true;
       progress.targetDestroyed = true;
       saveProgress();
+      updateManualBtn(true);
       targetEl.classList.add("broken");
       const mx = TARGET.x + TARGET.w / 2, my = TARGET.y + TARGET.h / 2;
       const gs = window.gameState;
@@ -501,16 +523,16 @@
       spawnPuff(mx, my, 26, "fire");
       spawnPuff(mx, my, 18, "coin");
       showStagePop(mx, my - 16, "PWNED! +50 coins");
-      showToast("💥 Target destroyed! +50 coins. Manual unlocked.", "cheat");
+      showToast("Target destroyed! +50 coins. Manual unlocked until you die.", "cheat");
       sfx("target");
       unlockAchievement("sniper");
       setTimeout(() => {
         if (targetEl) targetEl.style.display = "none";
-        document.getElementById("manualBackdrop").classList.add("show");
+        if (targetDestroyed && manualBackdrop) manualBackdrop.classList.add("show");
       }, 450);
     } else {
       sfx("hit");
-      showToast("🎯 Hit! " + targetHp + " more to open the Manual");
+      showToast("Hit! " + targetHp + " more to unlock the Manual");
     }
   }
 
@@ -646,12 +668,12 @@
 
     addDecorations(!!lvl.dark);
 
-    // Floating "?" target: shoot it 3 times to open the Manual.
-    // Once destroyed, it does not come back on later levels.
+    // Floating "?" target: appears on Level 3 only until destroyed.
+    // Once destroyed, the Manual stays unlocked across all levels until you die.
     targetEl = null;
     targetHp = TARGET.hp;
     targetBroken = targetDestroyed;
-    if (!targetDestroyed) {
+    if (i === MANUAL_LEVEL_INDEX && !targetDestroyed) {
       targetEl = el("cheat-target", {
         left: TARGET.x + "px", top: TARGET.y + "px",
         width: TARGET.w + "px", height: TARGET.h + "px",
@@ -659,7 +681,7 @@
       const q = document.createElement("span");
       q.textContent = "?";
       targetEl.appendChild(q);
-      targetEl.title = "Shoot me 3 times to open the Manual";
+      targetEl.title = "Shoot me 3 times to unlock the Manual";
       stage.appendChild(targetEl);
     }
 
@@ -885,6 +907,14 @@
 
   /* ═══════════ overlays ═══════════ */
   function loseLevel(reason) {
+    if (targetDestroyed) {
+      targetDestroyed = false;
+      progress.targetDestroyed = false;
+      saveProgress();
+      updateManualBtn();
+      if (manualBackdrop) manualBackdrop.classList.remove("show");
+      showToast("Manual locked again! Destroy the ? box on Level 3 to re-unlock.", "warn");
+    }
     loseReason.textContent = reason;
     loseOverlay.classList.add("show");
     running = false;
@@ -1232,13 +1262,15 @@
   document.getElementById("playAgainBtn").addEventListener("click", () => {
     winOverlay.classList.remove("show"); loadLevel(0); running = true;
   });
-  document.getElementById("openManual").addEventListener("click", () => {
-    document.getElementById("manualBackdrop").classList.add("show");
+  if (manualBtn) manualBtn.addEventListener("click", () => {
+    if (!targetDestroyed) return;
+    if (manualBackdrop) manualBackdrop.classList.add("show");
     sfx("ui");
   });
-  document.getElementById("closeManual").addEventListener("click", () =>
-    document.getElementById("manualBackdrop").classList.remove("show"));
-  document.getElementById("manualBackdrop").addEventListener("click", e => {
+  document.getElementById("closeManual").addEventListener("click", () => {
+    if (manualBackdrop) manualBackdrop.classList.remove("show");
+  });
+  if (manualBackdrop) manualBackdrop.addEventListener("click", e => {
     if (e.target.id === "manualBackdrop") e.currentTarget.classList.remove("show");
   });
 
@@ -1610,6 +1642,7 @@
     }
   }
 
+  updateManualBtn();
   updateProgressUI();
   renderAchievements();
   loadLevel(0);

@@ -49,11 +49,9 @@
       }
       .title span { color: var(--coin-gold); text-shadow: 3px 3px 0 var(--question-dark), -1px -1px 0 #000; }
       .subtitle { display: none; }
-      /* ── Manual button — hidden by default ──
-         Players get NO manual button unless you enable it.
-         To show the "[ ? ] Manual" button, uncomment the line at the bottom of this block. */
+      /* ── Manual button — locked until the Level 3 "?" box is destroyed ── */
       .manual-btn {
-        display: none;   /* hidden by default */
+        display: inline-flex; align-items: center; gap: 6px;
         font-family: var(--nintendo-font); font-size: 9px;
         background: var(--mario-red); color: var(--white);
         border: 3px solid #fff; padding: 10px 16px; border-radius: 0;
@@ -61,10 +59,14 @@
         box-shadow: 0 4px 0 #8b0000, inset 0 -2px 0 rgba(0,0,0,0.3);
         transition: all 0.1s;
       }
-      /* ── Uncomment this ONE line to show the Manual button: ── */
-      /* .manual-btn { display: flex; } */
-      .manual-btn:hover { background: #ff4444; transform: translateY(2px); }
-      .manual-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #8b0000; }
+      .manual-btn:hover:not(:disabled) { background: #ff4444; transform: translateY(2px); }
+      .manual-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 #8b0000; }
+      .manual-btn:focus-visible { outline: 2px solid var(--coin-gold); outline-offset: 2px; }
+      .manual-btn:disabled {
+        background: #14192a; color: #7a86a8;
+        border-color: #2f3854; cursor: not-allowed;
+        box-shadow: 0 4px 0 #080b14;
+      }
 
       /* Level strip — improved scroll & styling */
       .level-strip {
@@ -535,11 +537,20 @@
         display: block; color: #7f93c0; font-size: 7px;
         margin-top: 7px; line-height: 1.9; max-width: 540px; letter-spacing: 0.5px;
       }
-      .manual-btn {
+      .manual-btn:not(:disabled) {
         box-shadow: 0 4px 0 #7c0f0d, inset 0 -2px 0 rgba(0,0,0,.35), 0 0 14px rgba(229,37,33,.4);
       }
-      .manual-btn:hover { background: #ff5a4e; box-shadow: 0 4px 0 #7c0f0d, 0 0 18px rgba(229,37,33,.7); }
-      .manual-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #7c0f0d; }
+      .manual-btn:hover:not(:disabled) { background: #ff5a4e; box-shadow: 0 4px 0 #7c0f0d, 0 0 18px rgba(229,37,33,.7); }
+      .manual-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 #7c0f0d; }
+      .manual-btn.just-unlocked { animation: manualUnlock .55s ease-out; }
+      @keyframes manualUnlock {
+        0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,210,62,0.9); }
+        45%  { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(255,210,62,0.45), 0 0 22px rgba(255,210,62,0.75); }
+        100% { transform: scale(1); box-shadow: 0 4px 0 #7c0f0d, inset 0 -2px 0 rgba(0,0,0,.35), 0 0 14px rgba(229,37,33,.4); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .manual-btn.just-unlocked { animation: none; }
+      }
 
       /* ── Level strip ── */
       .level-strip { background: #05070d; border-bottom: 4px solid #0a0d18; }
