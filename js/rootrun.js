@@ -1094,7 +1094,7 @@
       platforms: lvl.platforms,
       spikes: [],
       conveyors: lvl.conveyors || [],
-      tunnels: [lvl.tunnel, lvl.tunnel2].filter(Boolean),
+      tunnels: [lvl.tunnel, lvl.tunnel2, lvl.tunnel3].filter(Boolean),
       movingPlatforms: [],
       fallingBlocks: [],
       invisibles: [],
@@ -1220,7 +1220,7 @@
       ent.coins.push({ el: d, x: c.x, y: c.y, collected: false });
     });
 
-    [lvl.tunnel, lvl.tunnel2].forEach(t => {
+    [lvl.tunnel, lvl.tunnel2, lvl.tunnel3].forEach(t => {
       if (!t) return;
       stage.appendChild(el("tunnel-block", {
         left: t.x + "px", width: t.w + "px", height: t.openingTop + "px",
