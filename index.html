@@ -23,8 +23,21 @@
           <div class="subtitle">
             Every stat you see below lives in the code, in plain sight.
           </div>
+          <div class="progress-wrap">
+            <div class="progress-head">
+              <span>Progress</span>
+              <span id="progressText">0 / 0 levels</span>
+            </div>
+            <div class="progress-outer">
+              <div class="progress-inner" id="progressBar"></div>
+            </div>
+          </div>
         </div>
-        <button class="manual-btn" id="openManual">[ ? ] Manual</button>
+        <div class="hdr-actions">
+          <button class="hdr-btn" id="soundBtn">🔊 Sound: ON</button>
+          <button class="hdr-btn" id="openAch">🏆 Achievements</button>
+          <button class="manual-btn" id="openManual">[ ? ] Manual</button>
+        </div>
       </header>
 
       <div class="level-strip" id="levelStrip"></div>
@@ -74,6 +87,8 @@
           <div class="state-row"><span>gravity</span><b id="spGravity">1</b></div>
           <div class="state-row"><span>fly</span><b id="spFly">false</b></div>
           <div class="state-row"><span>ghost</span><b id="spGhost">false</b></div>
+          <div class="state-row"><span>level</span><b id="spLevel">1</b></div>
+          <div class="state-row"><span>godDoor</span><b id="spGodDoor">false</b></div>
         </div>
         <div class="cheat-typing" id="cheatTyping" hidden></div>
         <div class="msg-overlay" id="loseOverlay">
@@ -141,14 +156,36 @@
         <p>Shoot the floating <code>?</code> target in the sky with fireballs. Hit it 3 times to open this Manual.</p>
         <p>Press <code>`</code> (backtick key) to open the live <code>window.gameState</code> panel. Watch each value change when a cheat runs.</p>
 
-        <h3>2. Why this matters</h3>
+        <h3>2. Change the world from the Console</h3>
+        <p>The same Console can also jump levels and open gates. Try:</p>
+        <ul>
+          <li><code>gameState.level = 21</code> — jump straight to that level</li>
+          <li><code>gameState.godDoor = true</code> — all gates open</li>
+          <li><code>world.hack()</code> — turn on every cheat, open every gate, add 1000 coins</li>
+          <li><code>world.next()</code> / <code>world.prev()</code> — move one level</li>
+          <li><code>world.reset()</code> — clear saved progress</li>
+        </ul>
+        <p>You can also click any gate or red spike on the stage to open a small edit box. Change its <code>data-required</code> or <code>data-damage</code> value and press Apply.</p>
+        <p>Progress, bought hints, best times and achievements are saved in <code>localStorage</code>.</p>
+
+        <h3>3. Why this matters</h3>
         <p>
           Every value used to decide "did the player win" sits in the player's
           own browser. Nothing is verified server-side. That's the lesson:
           client-side code is never trustworthy for security decisions.
         </p>
-        <h3>3. If stuck</h3>
+        <h3>4. If stuck</h3>
         <p>Spend coins to buy hints — they tell you which variable or technique to try next.</p>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="achBackdrop">
+      <div class="modal">
+        <button class="modal-close" id="closeAch">×</button>
+        <h2>★ Achievements</h2>
+        <p id="achSummary">0 / 0 unlocked</p>
+        <ul class="ach-list" id="achList"></ul>
+        <button class="ach-reset" id="resetProgressBtn">Reset all progress</button>
       </div>
     </div>
 

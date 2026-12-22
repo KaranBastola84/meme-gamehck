@@ -654,3 +654,14 @@ const LEVELS =
             speedLock: 1.0,
           },
         ];
+
+// ROOTRUN — story beats. Shown once per world when its first level loads.
+const WORLD_STORY = {
+  W1: { title: "WORLD 1 // BOOT SEQUENCE", line: "System online. You are a script with legs. Reach the first flag." },
+  W2: { title: "WORLD 2 // MEMORY SHRINK", line: "The firewall noticed you. It shrank the pipes to slow you down." },
+  W3: { title: "WORLD 3 // CREDIT LOCK", line: "Now it wants payment. Good thing money is just a number in memory." },
+  W4: { title: "WORLD 4 // MOVING TARGETS", line: "The defenses are awake. Every platform is now a moving target." },
+  W5: { title: "WORLD 5 // HIDDEN DATA", line: "The path is invisible, but the page still holds every hidden piece. Look closer." },
+  W6: { title: "WORLD 6 // FULL GAUNTLET", line: "All systems are hostile. Every trap is active at once." },
+  W7: { title: "WORLD 7 // ROOT ACCESS", line: "The core is in sight. It is locked, fast, and angry. Hack it." },
+};

@@ -20,12 +20,119 @@
   const PLAYER_W = 28, PLAYER_H = 42;
 
   function freshState() {
-    return {
+    const s = {
       speed: 4.4, jumpPower: 18, size: 1, health: 100, coins: 0,
-      invincible: false, gravity: 1, fly: false, ghost: false,
+      invincible: false, gravity: 1, fly: false, ghost: false, godDoor: false,
     };
+    // gameState.level = 21 jumps straight to that level (1-based).
+    Object.defineProperty(s, "level", {
+      enumerable: true,
+      get() { return currentLevelIndex + 1; },
+      set(v) {
+        const n = parseInt(v, 10);
+        if (isNaN(n)) return;
+        jumpToLevel(Math.max(1, Math.min(LEVELS.length, n)));
+      },
+    });
+    return s;
   }
   window.gameState = freshState();
+
+  /* ── saved progress (localStorage) ──
+     Keeps cleared levels, unlocked cheats, bought hints, best times,
+     achievements, the destroyed "?" target, and the sound setting. */
+  const STORAGE_KEY = "rootrun.progress.v1";
+  function loadProgress() {
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (_) { p = {}; }
+    return {
+      cleared: Array.isArray(p.cleared) ? p.cleared : [],
+      cheats: Array.isArray(p.cheats) ? p.cheats : [],
+      hints: p.hints && typeof p.hints === "object" ? p.hints : {},
+      best: p.best && typeof p.best === "object" ? p.best : {},
+      achievements: Array.isArray(p.achievements) ? p.achievements : [],
+      targetDestroyed: !!p.targetDestroyed,
+      sound: p.sound !== false,
+    };
+  }
+  let progress = loadProgress();
+  function saveProgress() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (_) {}
+  }
+
+  const ACHIEVEMENTS = [
+    { id: "boot", name: "Boot Sequence", desc: "Complete level 1." },
+    { id: "hint", name: "Curious Mind", desc: "Buy a hint." },
+    { id: "hacker", name: "Script Kiddie", desc: "Activate any cheat code." },
+    { id: "dom", name: "Page Editor", desc: "Edit an obstacle value in the page." },
+    { id: "sniper", name: "Target Practice", desc: "Destroy the floating ? target." },
+    { id: "commando", name: "Cheat Master", desc: "Use 6 different cheat codes." },
+    { id: "speed", name: "Speedrunner", desc: "Clear a level in under 10 seconds." },
+    { id: "world3", name: "Gate Crasher", desc: "Reach world 3." },
+    { id: "world7", name: "Night Shift", desc: "Reach world 7." },
+    { id: "clear", name: "All Clear", desc: "Finish every level." },
+  ];
+  function hasAchievement(id) { return progress.achievements.indexOf(id) !== -1; }
+  function unlockAchievement(id) {
+    if (hasAchievement(id)) return;
+    const a = ACHIEVEMENTS.find(x => x.id === id);
+    if (!a) return;
+    progress.achievements.push(id);
+    saveProgress();
+    showToast("🏆 Achievement unlocked: " + a.name, "ach");
+    sfx("achieve");
+    renderAchievements();
+  }
+  function resetProgress() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    progress = loadProgress();
+    hintsUnlocked = {};
+    activeCheats.clear();
+    targetDestroyed = false;
+    saveProgress();
+  }
+
+  /* ── tiny Web Audio sound effects (no files needed) ── */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!progress.sound) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { audioCtx = new AC(); } catch (_) { return null; }
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    const ctx = audioCtx; if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+    g.gain.exponentialRampToValueAtTime(vol || 0.08, ctx.currentTime + start + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.03);
+  }
+  function sfx(kind) {
+    if (!progress.sound) return;
+    const ctx = ensureAudio(); if (!ctx) return;
+    switch (kind) {
+      case "coin": tone(988, 0, .07, "square", .06); tone(1319, .06, .12, "square", .06); break;
+      case "jump": tone(392, 0, .08, "square", .05); tone(587, .05, .1, "square", .05); break;
+      case "hit": tone(220, 0, .08, "square", .07); break;
+      case "target": tone(330, 0, .07, "square", .08); tone(440, .06, .07, "square", .08); tone(660, .12, .16, "square", .08); break;
+      case "cheat": [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .06, .12, "square", .07)); break;
+      case "hint": tone(660, 0, .09, "triangle", .08); tone(880, .07, .14, "triangle", .08); break;
+      case "goal": tone(523, 0, .1, "square", .06); tone(784, .08, .16, "square", .06); break;
+      case "damage": tone(160, 0, .18, "sawtooth", .08); tone(90, .08, .2, "sawtooth", .08); break;
+      case "ui": tone(600, 0, .04, "square", .04); break;
+      case "achieve": [784, 988, 1319].forEach((f, i) => tone(f, i * .08, .16, "triangle", .09)); break;
+      case "story": [262, 330, 392].forEach((f, i) => tone(f, i * .1, .22, "triangle", .07)); break;
+      case "lose": tone(330, 0, .16, "sawtooth", .07); tone(262, .14, .18, "sawtooth", .07); tone(165, .3, .32, "sawtooth", .08); break;
+      case "win": [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, .2, "square", .07)); break;
+    }
+  }
 
   /* ── live state ── */
   let currentLevelIndex = 0;
@@ -45,7 +152,9 @@
   let targetEl = null;
   let targetHp = TARGET.hp;
   let targetBroken = false;
-  let targetDestroyed = false;          // once broken, the target stays gone for all later levels
+  let targetDestroyed = !!progress.targetDestroyed; // once broken, the target stays gone for all later levels
+  let levelStartTime = 0;
+  const storySeen = new Set();
   const fallingTimers = new Map();      // entity -> timeout id
 
   /* ── static UI refs (resolved once) ── */
@@ -69,6 +178,41 @@
     bar: document.getElementById("healthBar"),
   };
   let lastHud = { speed: "", jump: "", size: "", coins: "", health: "" };
+  const achList = document.getElementById("achList");
+  const achSummary = document.getElementById("achSummary");
+  const achBackdrop = document.getElementById("achBackdrop");
+  const soundBtn = document.getElementById("soundBtn");
+  const progressBar = document.getElementById("progressBar");
+  const progressText = document.getElementById("progressText");
+
+  /* ═══════════ progress + achievements UI ═══════════ */
+  function updateProgressUI() {
+    const total = LEVELS.length;
+    const done = progress.cleared.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    if (progressBar) progressBar.style.width = pct + "%";
+    if (progressText) progressText.textContent = done + " / " + total + " levels";
+  }
+  function renderAchievements() {
+    if (!achList) return;
+    achList.innerHTML = "";
+    ACHIEVEMENTS.forEach(a => {
+      const li = document.createElement("li");
+      const unlocked = hasAchievement(a.id);
+      li.className = "ach-item" + (unlocked ? " unlocked" : "");
+      const name = document.createElement("b");
+      name.textContent = (unlocked ? "🏆 " : "🔒 ") + a.name;
+      const desc = document.createElement("span");
+      desc.textContent = a.desc;
+      li.appendChild(name);
+      li.appendChild(desc);
+      achList.appendChild(li);
+    });
+    if (achSummary) achSummary.textContent = progress.achievements.length + " / " + ACHIEVEMENTS.length + " unlocked";
+  }
+  function updateSoundBtn() {
+    if (soundBtn) soundBtn.textContent = progress.sound ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+  }
 
   /* ═══════════ hint purchase system ═══════════
      Every bought hint also shows one useful cheat code for the level. */
@@ -96,10 +240,14 @@
     gs.coins -= cost;
     hintRevealed = true;
     hintsUnlocked[currentLevelIndex] = true;
+    progress.hints = hintsUnlocked;
+    saveProgress();
     renderHint();
     // Small golden fire burst on the player when a hint unlocks.
     spawnPuff(px + (PLAYER_W * gs.size) / 2, py + (PLAYER_H * gs.size) / 2, 14, "coin");
     showToast("💡 Hint unlocked! (-" + cost + " coins)");
+    sfx("hint");
+    unlockAchievement("hint");
   });
 
   function showToast(msg, cls) {
@@ -110,7 +258,34 @@
     setTimeout(() => t.remove(), 2500);
   }
 
-  let hintsUnlocked = {};
+  /* Story banner shown once per world. */
+  function showWorldStory(story) {
+    const old = stageFrame.querySelector(".world-story");
+    if (old) old.remove();
+    const box = el("world-story", {});
+    const h = document.createElement("div");
+    h.className = "world-story-title";
+    h.textContent = story.title;
+    const p = document.createElement("div");
+    p.className = "world-story-line";
+    p.textContent = story.line;
+    box.appendChild(h);
+    box.appendChild(p);
+    stageFrame.appendChild(box);
+    sfx("story");
+    setTimeout(() => box.classList.add("out"), 3600);
+    setTimeout(() => box.remove(), 4200);
+  }
+
+  /* Short text that floats up from a point on the stage. */
+  function showStagePop(x, y, text) {
+    const p = el("stage-pop", { left: x + "px", top: y + "px" });
+    p.textContent = text;
+    stageFrame.appendChild(p);
+    setTimeout(() => p.remove(), 1600);
+  }
+
+  let hintsUnlocked = progress.hints;
   let hintRevealed = false;
 
   function updateHintBar() {
@@ -317,16 +492,24 @@
     if (targetHp <= 0) {
       targetBroken = true;
       targetDestroyed = true;
+      progress.targetDestroyed = true;
+      saveProgress();
       targetEl.classList.add("broken");
       const mx = TARGET.x + TARGET.w / 2, my = TARGET.y + TARGET.h / 2;
+      const gs = window.gameState;
+      gs.coins += 50;
       spawnPuff(mx, my, 26, "fire");
       spawnPuff(mx, my, 18, "coin");
-      showToast("💥 Target destroyed! Opening the Manual...", "cheat");
+      showStagePop(mx, my - 16, "PWNED! +50 coins");
+      showToast("💥 Target destroyed! +50 coins. Manual unlocked.", "cheat");
+      sfx("target");
+      unlockAchievement("sniper");
       setTimeout(() => {
         if (targetEl) targetEl.style.display = "none";
         document.getElementById("manualBackdrop").classList.add("show");
       }, 450);
     } else {
+      sfx("hit");
       showToast("🎯 Hit! " + targetHp + " more to open the Manual");
     }
   }
@@ -441,6 +624,8 @@
   function loadLevel(i) {
     currentLevelIndex = i;
     lvl = LEVELS[i];
+    levelStartTime = performance.now();
+    closeObstacleEditor();
     stage.innerHTML = "";
     collectedThisLevel = [];
     for (const t of fallingTimers.values()) clearTimeout(t);
@@ -480,7 +665,7 @@
 
     ent = {
       platforms: lvl.platforms,
-      spikes: lvl.spikes || [],
+      spikes: [],
       conveyors: lvl.conveyors || [],
       tunnels: [lvl.tunnel, lvl.tunnel2].filter(Boolean),
       movingPlatforms: [],
@@ -559,10 +744,14 @@
 
     // static spikes
     (lvl.spikes || []).forEach(s => {
-      stage.appendChild(el("spike", {
+      const d = el("spike", {
         left: s.x + "px", top: s.y + "px",
         width: s.w + "px", height: s.h + "px",
-      }));
+      });
+      d.dataset.damage = "100";
+      d.title = "Click to edit damage (data-damage)";
+      stage.appendChild(d);
+      ent.spikes.push({ el: d, x: s.x, y: s.y, w: s.w, h: s.h });
     });
 
     // moving spikes
@@ -572,6 +761,8 @@
         width: s.w + "px", height: s.h + "px",
       });
       d.dataset.idx = idx;
+      d.dataset.damage = "34";
+      d.title = "Click to edit damage (data-damage)";
       stage.appendChild(d);
       ent.movingSpikes.push({
         el: d, baseX: s.baseX, range: s.range, speedMul: s.speedMul,
@@ -583,6 +774,8 @@
     (lvl.spikeBalls || []).forEach((sb, idx) => {
       const d = el("spike-ball", { left: sb.baseX + "px", top: sb.y + "px" });
       d.dataset.idx = idx;
+      d.dataset.damage = "50";
+      d.title = "Click to edit damage (data-damage)";
       stage.appendChild(d);
       ent.spikeBalls.push({
         el: d, baseX: sb.baseX, range: sb.range, speed: sb.speed,
@@ -599,6 +792,8 @@
       container.dataset.idx = idx;
       container.dataset.armLen = fb.armLen;
       container.dataset.speed = fb.speed;
+      container.dataset.damage = "40";
+      container.title = "Click to edit damage (data-damage)";
 
       const pivot = el("fire-bar-pivot", {});
       container.appendChild(pivot);
@@ -637,6 +832,7 @@
         width: g.w + "px", height: GROUND_Y + "px",
       });
       gateEl.dataset.required = g.required;
+      gateEl.title = "Click to edit required coins (data-required)";
       const label = el("gate-label", {});
       label.textContent = "requires " + g.required;
       gateEl.appendChild(label);
@@ -669,6 +865,17 @@
 
     buildLevelStrip();
     updateHintBar();
+
+    // World story beat (once per world) + world achievements.
+    const nameParts = lvl.name.split(" // ")[0].split("-"); // ["W1", "1"]
+    const worldKey = nameParts[0];                       // "W1"
+    const worldNum = parseInt(worldKey.slice(1), 10) || 1;
+    if (worldNum >= 3) unlockAchievement("world3");
+    if (worldNum >= 7) unlockAchievement("world7");
+    if (nameParts[1] === "1" && WORLD_STORY[worldKey] && !storySeen.has(worldKey)) {
+      storySeen.add(worldKey);
+      showWorldStory(WORLD_STORY[worldKey]);
+    }
   }
 
   function rectsOverlap(a, b) {
@@ -681,11 +888,20 @@
     loseReason.textContent = reason;
     loseOverlay.classList.add("show");
     running = false;
+    sfx("lose");
   }
 
   function winGame() {
     winOverlay.classList.add("show");
     running = false;
+    sfx("win");
+  }
+
+  function jumpToLevel(n) {
+    const idx = Math.max(1, Math.min(LEVELS.length, n)) - 1;
+    loadLevel(idx);
+    running = true;
+    showToast("↪ Jumped to level " + (idx + 1) + ": " + LEVELS[idx].name);
   }
 
   /* ═══════════ GTA-style cheat codes ═══════════
@@ -711,11 +927,42 @@
   const activeCheats = new Set();
   let cheatBuffer = "";
   let cheatTimer = 0;
+  let nearMissShown = false;
+
+  /* True when two words differ by one letter (add, remove or swap). */
+  function editDist1(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, diff = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      diff++;
+      if (diff > 1) return false;
+      if (a.length === b.length) { i++; j++; }
+      else if (a.length > b.length) i++;
+      else j++;
+    }
+    return diff + (a.length - i) + (b.length - j) <= 1;
+  }
+  /* Find a cheat code that the typed buffer almost matches. */
+  function findNearCheat(buffer) {
+    for (const c of CHEATS) {
+      for (const word of [c.code, c.alias]) {
+        for (let len = word.length - 1; len <= word.length + 1; len++) {
+          if (len < 2 || len > buffer.length) continue;
+          const tail = buffer.slice(-len);
+          // Still typing the code from the start: not a mistake yet.
+          if (len === word.length - 1 && word.indexOf(tail) === 0) continue;
+          if (editDist1(tail, word)) return c;
+        }
+      }
+    }
+    return null;
+  }
   const cheatLine = document.getElementById("cheatLine");
   const cheatTyping = document.getElementById("cheatTyping");
   const statePanel = document.getElementById("statePanel");
   const stateFields = {};
-  ["speed", "jumpPower", "size", "health", "coins", "invincible", "gravity", "fly", "ghost"].forEach(k => {
+  ["speed", "jumpPower", "size", "health", "coins", "invincible", "gravity", "fly", "ghost", "level", "godDoor"].forEach(k => {
     stateFields[k] = document.getElementById("sp" + k.charAt(0).toUpperCase() + k.slice(1));
   });
   const lastPanel = {};
@@ -752,6 +999,8 @@
       gravity: String(gs.gravity),
       fly: String(!!gs.fly),
       ghost: String(!!gs.ghost),
+      level: String(currentLevelIndex + 1),
+      godDoor: String(!!gs.godDoor),
     };
     for (const k in vals) {
       if (lastPanel[k] === vals[k]) continue;
@@ -782,11 +1031,18 @@
 
   function applyCheat(cheat) {
     activeCheats.add(cheat.code);
+    if (progress.cheats.indexOf(cheat.code) === -1) {
+      progress.cheats.push(cheat.code);
+      saveProgress();
+      if (progress.cheats.length >= 6) unlockAchievement("commando");
+    }
+    unlockAchievement("hacker");
     if (cheat.apply) cheat.apply(window.gameState);
   }
 
   function activateCheat(cheat) {
     cheatFlash();
+    sfx("cheat");
     if (cheat.all) {
       CHEATS.forEach(c => { if (!c.all) applyCheat(c); });
       syncCheatFx();
@@ -807,6 +1063,7 @@
     if (activeCheats.size > 0) showToast("🧹 Cheats reset for the new level");
     activeCheats.clear();
     cheatBuffer = "";
+    nearMissShown = false;
     clearTimeout(cheatTimer);
     syncCheatFx();
     updateCheatTyping();
@@ -824,8 +1081,80 @@
       y: (e.clientY - r.top) * (STAGE_H / r.height),
     };
   }
+  /* ═══════════ obstacle value editor (click a gate or hazard) ═══════════ */
+  let obstacleEditor = null;
+  function closeObstacleEditor() {
+    if (obstacleEditor) { obstacleEditor.remove(); obstacleEditor = null; }
+  }
+  function openObstacleEditor(targetEl, e) {
+    closeObstacleEditor();
+    const isGate = targetEl.classList.contains("gate");
+    const attr = isGate ? "required" : "damage";
+    const labelText = isGate ? "Gate — data-required (coins needed)" : "Hazard — data-damage (HP lost on hit)";
+    const cur = targetEl.dataset[attr] != null ? targetEl.dataset[attr] : "";
+    const p = pointerWorld(e);
+    const box = el("obstacle-editor", {
+      left: Math.max(8, Math.min(STAGE_W - 232, p.x + 10)) + "px",
+      top: Math.max(8, Math.min(STAGE_H - 120, p.y - 46)) + "px",
+    });
+    const title = document.createElement("div");
+    title.className = "oe-title";
+    title.textContent = labelText;
+    const row = document.createElement("div");
+    row.className = "oe-row";
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.value = cur;
+    input.className = "oe-input";
+    const apply = document.createElement("button");
+    apply.className = "oe-apply";
+    apply.textContent = "Apply";
+    const close = document.createElement("button");
+    close.className = "oe-close";
+    close.textContent = "×";
+    close.title = "Close";
+    row.appendChild(input); row.appendChild(apply); row.appendChild(close);
+    box.appendChild(title); box.appendChild(row);
+    const commit = () => {
+      const val = parseInt(input.value, 10);
+      if (isNaN(val) || val < 0) { showToast("⚠ Enter a number 0 or higher"); return; }
+      targetEl.dataset[attr] = String(val);
+      if (isGate) {
+        const gl = targetEl.querySelector(".gate-label");
+        if (gl) gl.textContent = "requires " + val;
+        showToast("✅ Gate now requires " + val + " coins");
+      } else {
+        showToast("✅ Hazard damage set to " + val);
+      }
+      spawnPuff(p.x, p.y, 12, "cheat");
+      sfx("ui");
+      unlockAchievement("dom");
+      closeObstacleEditor();
+    };
+    apply.addEventListener("click", commit);
+    input.addEventListener("keydown", ev => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") commit();
+      if (ev.key === "Escape") closeObstacleEditor();
+    });
+    close.addEventListener("click", closeObstacleEditor);
+    box.addEventListener("pointerdown", ev => ev.stopPropagation());
+    stageFrame.appendChild(box);
+    obstacleEditor = box;
+    input.focus();
+    input.select();
+  }
+
   stage.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    ensureAudio();
+    const editable = e.target.closest && e.target.closest(".gate, .spike, .spike-ball, .fire-bar");
+    if (editable) {
+      e.preventDefault();
+      openObstacleEditor(editable, e);
+      return;
+    }
     e.preventDefault();
     mouseDown = true;
     const p = pointerWorld(e);
@@ -847,6 +1176,9 @@
   /* ═══════════ input ═══════════ */
   let lastShotT = -99;
   document.addEventListener("keydown", e => {
+    // Typing in an edit box must not move the player or match cheats.
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    ensureAudio();
     keys[e.key.toLowerCase()] = true;
     if (e.key === " ") e.preventDefault();
     if (e.key === "`" && !e.repeat) { e.preventDefault(); toggleStatePanel(); }
@@ -866,14 +1198,24 @@
       if (cheatBuffer.length > 32) cheatBuffer = cheatBuffer.slice(-32);
       updateCheatTyping();
       clearTimeout(cheatTimer);
-      cheatTimer = setTimeout(() => { cheatBuffer = ""; updateCheatTyping(); }, 3000);
+      cheatTimer = setTimeout(() => { cheatBuffer = ""; nearMissShown = false; updateCheatTyping(); }, 3000);
       const matched = CHEATS.find(c => cheatBuffer.endsWith(c.code) || cheatBuffer.endsWith(c.alias));
       if (matched) {
         cheatBuffer = "";
+        nearMissShown = false;
         clearTimeout(cheatTimer);
         updateCheatTyping();
         activateCheat(matched);
         return;
+      }
+      // Near miss: one letter off a real code -> give a hint.
+      if (!nearMissShown && cheatBuffer.length >= 2) {
+        const suggestion = findNearCheat(cheatBuffer);
+        if (suggestion) {
+          nearMissShown = true;
+          sfx("ui");
+          showToast("🤔 Close! Did you mean " + suggestion.code + "? Check the Manual.", "warn");
+        }
       }
     }
 
@@ -890,13 +1232,80 @@
   document.getElementById("playAgainBtn").addEventListener("click", () => {
     winOverlay.classList.remove("show"); loadLevel(0); running = true;
   });
-  document.getElementById("openManual").addEventListener("click", () =>
-    document.getElementById("manualBackdrop").classList.add("show"));
+  document.getElementById("openManual").addEventListener("click", () => {
+    document.getElementById("manualBackdrop").classList.add("show");
+    sfx("ui");
+  });
   document.getElementById("closeManual").addEventListener("click", () =>
     document.getElementById("manualBackdrop").classList.remove("show"));
   document.getElementById("manualBackdrop").addEventListener("click", e => {
     if (e.target.id === "manualBackdrop") e.currentTarget.classList.remove("show");
   });
+
+  /* Sound toggle, achievements modal, reset progress. */
+  updateSoundBtn();
+  if (soundBtn) soundBtn.addEventListener("click", () => {
+    progress.sound = !progress.sound;
+    saveProgress();
+    updateSoundBtn();
+    if (progress.sound) { ensureAudio(); sfx("ui"); }
+  });
+  const openAchBtn = document.getElementById("openAch");
+  if (openAchBtn) openAchBtn.addEventListener("click", () => {
+    renderAchievements();
+    updateProgressUI();
+    if (achBackdrop) achBackdrop.classList.add("show");
+    sfx("ui");
+  });
+  const closeAchBtn = document.getElementById("closeAch");
+  if (closeAchBtn) closeAchBtn.addEventListener("click", () => achBackdrop.classList.remove("show"));
+  if (achBackdrop) achBackdrop.addEventListener("click", e => {
+    if (e.target.id === "achBackdrop") achBackdrop.classList.remove("show");
+  });
+  const resetBtn = document.getElementById("resetProgressBtn");
+  if (resetBtn) resetBtn.addEventListener("click", () => {
+    resetProgress();
+    updateSoundBtn();
+    updateProgressUI();
+    renderAchievements();
+    loadLevel(0);
+    running = true;
+    winOverlay.classList.remove("show");
+    if (achBackdrop) achBackdrop.classList.remove("show");
+    showToast("🧹 All progress cleared");
+  });
+
+  /* ═══════════ world.* helpers (try them in the DevTools Console) ═══════════
+     world.hack()  — all cheats ON, every gate open, +1000 coins
+     world.next()  — go to the next level
+     world.prev()  — go back one level
+     world.reset() — clear saved progress and start again */
+  window.world = {
+    hack() {
+      const gs = window.gameState;
+      CHEATS.forEach(c => { if (!c.all) applyCheat(c); });
+      gs.godDoor = true;
+      gs.coins += 1000;
+      syncCheatFx();
+      cheatBurst();
+      updateCheatLine();
+      cheatFlash();
+      sfx("cheat");
+      updateHintBar();
+      showToast("☠ world.hack() — all cheats ON, gates open, +1000 coins", "cheat");
+    },
+    next() { jumpToLevel(currentLevelIndex + 2); },
+    prev() { jumpToLevel(currentLevelIndex); },
+    reset() {
+      resetProgress();
+      updateSoundBtn();
+      updateProgressUI();
+      renderAchievements();
+      loadLevel(0);
+      running = true;
+      showToast("🧹 Progress cleared with world.reset()");
+    },
+  };
 
   /* ═══════════ main loop ═══════════ */
   let t = 0;
@@ -950,6 +1359,7 @@
       vy = -gs.jumpPower;
       onGround = false;
       spawnPuff(px + w / 2, py + h, 5, "jump");
+      sfx("jump");
     }
 
     vy += GRAVITY * gs.gravity;
@@ -1023,11 +1433,17 @@
     }
 
     // ── hazards ──
+    // Damage values are read from each element's data-damage every frame,
+    // so editing data-damage in the page (or with the click editor) works live.
     for (let si = 0; si < ent.spikes.length; si++) {
       const s = ent.spikes[si];
       if (px + w > s.x && px < s.x + s.w &&
           py + h > s.y && py < s.y + s.h) {
-        if (!gs.invincible) { gs.health -= 100; damageFx(); }
+        if (!gs.invincible) {
+          const dmg = parseInt(s.el.dataset.damage, 10);
+          gs.health -= isNaN(dmg) ? 100 : dmg;
+          if (!isNaN(dmg) ? dmg > 0 : true) { damageFx(); sfx("damage"); }
+        }
       }
     }
 
@@ -1038,8 +1454,9 @@
       if (px + w > cx && px < cx + s.w &&
           py + h > s.y && py < s.y + s.h) {
         if (hurtCooldown <= 0 && !gs.invincible) {
-          gs.health -= 34; hurtCooldown = 40;
-          damageFx();
+          const dmg = parseInt(s.el.dataset.damage, 10);
+          gs.health -= isNaN(dmg) ? 34 : dmg; hurtCooldown = 40;
+          damageFx(); sfx("damage");
         }
       }
     }
@@ -1051,8 +1468,9 @@
       if (px + w > cx && px < cx + sb.w &&
           py + h > sb.y && py < sb.y + sb.h) {
         if (hurtCooldown <= 0 && !gs.invincible) {
-          gs.health -= 50; hurtCooldown = 50;
-          damageFx();
+          const dmg = parseInt(sb.el.dataset.damage, 10);
+          gs.health -= isNaN(dmg) ? 50 : dmg; hurtCooldown = 50;
+          damageFx(); sfx("damage");
         }
       }
     }
@@ -1069,8 +1487,9 @@
         if (px + w > hitX - 6 && px < hitX + 6 &&
             py + h > hitY - 6 && py < hitY + 6) {
           if (hurtCooldown <= 0 && !gs.invincible) {
-            gs.health -= 40; hurtCooldown = 45;
-            damageFx();
+            const dmg = parseInt(fb.container.dataset.damage, 10);
+            gs.health -= isNaN(dmg) ? 40 : dmg; hurtCooldown = 45;
+            damageFx(); sfx("damage");
           }
           break;
         }
@@ -1094,6 +1513,7 @@
         gs.coins += 10;
         c.el.style.display = "none";
         spawnPuff(c.x + 10, c.y + 12, 10, "coin");
+        sfx("coin");
         updateHintBar();
       }
     }
@@ -1104,7 +1524,7 @@
     for (let gi = 0; gi < ent.gates.length; gi++) {
       const g = ent.gates[gi];
       const required = parseInt(g.el.dataset.required, 10) || 0;
-      const unlocked = gs.coins >= required;
+      const unlocked = gs.godDoor || gs.coins >= required;
       g.el.classList.toggle("unlocked", unlocked);
       if (!unlocked) {
         if (firstLocked === null) firstLocked = g;
@@ -1115,9 +1535,22 @@
 
     // ── goal ──
     if (px >= ent.goal.x - 10) {
-      if (currentLevelIndex + 1 < LEVELS.length) {
-        loadLevel(currentLevelIndex + 1);
+      const idx = currentLevelIndex;
+      const elapsed = (performance.now() - levelStartTime) / 1000;
+      const prevBest = progress.best[idx];
+      if (prevBest == null || elapsed < prevBest) {
+        progress.best[idx] = Math.round(elapsed * 100) / 100;
+      }
+      if (progress.cleared.indexOf(idx) === -1) progress.cleared.push(idx);
+      saveProgress();
+      updateProgressUI();
+      if (elapsed <= 10) unlockAchievement("speed");
+      if (idx === 0) unlockAchievement("boot");
+      sfx("goal");
+      if (idx + 1 < LEVELS.length) {
+        loadLevel(idx + 1);
       } else {
+        unlockAchievement("clear");
         winGame();
       }
       return;
@@ -1177,6 +1610,8 @@
     }
   }
 
+  updateProgressUI();
+  renderAchievements();
   loadLevel(0);
   requestAnimationFrame(tick);
 })();
