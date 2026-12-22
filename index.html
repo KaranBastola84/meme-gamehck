@@ -2,198 +2,366 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ROOTRUN — Browser Hacking Platformer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ROOTRUN — Playable Rule-Breaking Platformer</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b0f1a'/%3E%3Cpath d='M3 4 L7 8 L3 12' stroke='%2333ff66' stroke-width='2' fill='none'/%3E%3Crect x='8' y='10.5' width='5' height='2' fill='%2333ff66'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c111d'/%3E%3Cpath d='M3 4 L7 8 L3 12' stroke='%2333c46b' stroke-width='2' fill='none'/%3E%3Crect x='8' y='10.5' width='5' height='2' fill='%2333c46b'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Press+Start+2P&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/rootrun.css" />
   </head>
-<body>
-    <div class="wrap">
-      <header>
-        <div>
-          <div class="title">ROOT<span>RUN</span></div>
-          <div class="subtitle">
-            Every stat you see below lives in the code, in plain sight.
+  <body>
+    <main class="shell">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-row">
+            <h1 class="title">ROOT<span>RUN</span></h1>
+            <span class="level-chip" id="levelChip">W1-1</span>
           </div>
-          <div class="progress-wrap">
-            <div class="progress-head">
-              <span>Progress</span>
-              <span id="progressText">0 / 0 levels</span>
-            </div>
+          <div class="progress-inline" aria-label="Game progress">
             <div class="progress-outer">
               <div class="progress-inner" id="progressBar"></div>
             </div>
+            <span class="progress-text" id="progressText">0 / 21</span>
           </div>
         </div>
-        <div class="hdr-actions">
-          <button class="hdr-btn" id="soundBtn">🔊 Sound: ON</button>
-          <button class="hdr-btn" id="openAch">🏆 Achievements</button>
+
+        <nav class="hdr-actions" aria-label="Game controls">
+          <button type="button" class="hdr-btn" id="pauseBtn" title="Pause game (Esc)" aria-pressed="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg>
+            <span class="btn-label">Pause</span>
+          </button>
+          <button type="button" class="hdr-btn" id="resetBtn" title="Restart current level (R)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.35-3.42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12.5 2v3.3H9.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="btn-label">Retry</span>
+          </button>
+          <button type="button" class="hdr-btn" id="soundBtn" title="Toggle sound effects" aria-pressed="true">
+            <svg class="icon-sound-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.8L8.5 3.2v9.6L5.3 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 5.6a3.5 3.5 0 0 1 0 4.8M12.8 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <svg class="icon-sound-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.8L8.5 3.2v9.6L5.3 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 6l3 4M14 6l-3 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="btn-label" id="soundLabel">On</span>
+          </button>
+          <button type="button" class="hdr-btn" id="openAch" title="View achievements">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h8v3.2a4 4 0 0 1-8 0zM4 4H2a2 2 0 0 0 2 2M12 4h2a2 2 0 0 1-2 2M8 9.7v3M5.5 13.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="btn-label">Awards</span>
+            <span class="btn-count" id="achBadge">0</span>
+          </button>
           <button
+            type="button"
             class="manual-btn"
             id="openManual"
             disabled
             aria-disabled="true"
             title="Destroy the ? box on Level 3 to unlock"
-          >[LOCK] Manual</button>
-        </div>
+          >
+            <svg class="icon-lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <svg class="icon-book" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5c2 0 4 .5 5.5 1.8 1.5-1.3 3.5-1.8 5.5-1.8v9c-2 0-4 .5-5.5 1.8-1.5-1.3-3.5-1.8-5.5-1.8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 5.3v9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span id="manualLabel">Manual</span>
+            <span class="manual-tag" id="manualTag">Lv 3</span>
+          </button>
+        </nav>
       </header>
 
-      <div class="level-strip" id="levelStrip"></div>
-
-      <div class="hud-row">
-        <div class="hud-card">
-          <h3>★ Status</h3>
-          <div class="readout">
-            <span class="k">Speed</span><span class="v" id="rSpeed">-</span>
-            <span class="k">Jump</span><span class="v" id="rJump">-</span>
-            <span class="k">Size</span><span class="v" id="rSize">-</span>
-            <span class="k">Coins</span><span class="v" id="rCoins">-</span>
+      <!-- Compact Stats HUD -->
+      <section class="hud-bar" aria-label="Live player stats">
+        <div class="stat-group">
+          <div class="stat-item" title="How fast you run left and right">
+            <span class="stat-k">Speed</span>
+            <span class="stat-v" id="rSpeed">4.4</span>
+          </div>
+          <div class="stat-item" title="How high you jump">
+            <span class="stat-k">Jump</span>
+            <span class="stat-v" id="rJump">18.0</span>
+          </div>
+          <div class="stat-item" title="Character size (smaller fits under low pipes)">
+            <span class="stat-k">Size</span>
+            <span class="stat-v" id="rSize">1.00</span>
+          </div>
+          <div class="stat-item stat-coins" title="Collect coins to buy hints and unlock gates">
+            <span class="coin-dot" aria-hidden="true"></span>
+            <span class="stat-k">Coins</span>
+            <span class="stat-v" id="rCoins">0</span>
           </div>
         </div>
-        <div class="hud-card">
-          <h3>♥ Health</h3>
-          <div class="readout">
-            <span class="k">HP</span><span class="v" id="rHealth">-</span>
+
+        <div class="hud-right">
+          <div class="health-wrap" title="Health points (game ends at 0)">
+            <div class="health-head">
+              <span class="stat-k">HP</span>
+              <span class="stat-v" id="rHealth">100</span>
+            </div>
+            <div class="health-bar-outer" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="healthBarOuter">
+              <div class="health-bar-inner" id="healthBar"></div>
+            </div>
           </div>
-          <div class="health-bar-outer">
-            <div class="health-bar-inner" id="healthBar"></div>
+          <button type="button" class="stats-toggle" id="stateToggleBtn" title="Show live game values (` key)" aria-pressed="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4L2 8l3 4M11 4l3 4-3 4M9.2 3L6.8 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Inspector</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Game Stage -->
+      <div class="stage-shell">
+        <div id="stage-frame">
+          <div class="skies" aria-hidden="true">
+            <i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i>
+            <i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i>
+            <div class="sky-birds" aria-hidden="true">
+              <span class="sky-bird" style="--y: 46px; --d: 26s; --delay: 0s;"></span>
+              <span class="sky-bird" style="--y: 78px; --d: 34s; --delay: -11s; --s: .8;"></span>
+              <span class="sky-bird" style="--y: 30px; --d: 42s; --delay: -22s; --s: 1.2;"></span>
+            </div>
+          </div>
+
+          <div id="stage"></div>
+          <div class="stage-vignette" aria-hidden="true"></div>
+          <div class="scanlines" aria-hidden="true"></div>
+
+          <!-- Subtle in-stage level label -->
+          <div class="stage-badge" id="stageBadge" aria-live="polite">
+            <span class="stage-badge-code" id="stageBadgeCode">W1-1</span>
+            <span class="stage-badge-name" id="stageBadgeName">Boot Sequence</span>
+          </div>
+
+          <!-- Level 3 manual target status chip -->
+          <div class="target-hint-chip" id="targetHintChip" hidden>
+            Hit the <strong>?</strong> box 3× to unlock Manual
+          </div>
+
+          <!-- Transition veil for smooth level swaps -->
+          <div class="stage-fade" id="stageFade" aria-hidden="true"></div>
+
+          <!-- Live Game State Inspector -->
+          <aside class="state-panel" id="statePanel" hidden aria-label="Live game state inspector">
+            <div class="state-head">
+              <span class="state-title">Live Rules</span>
+              <span class="state-sub">window.gameState</span>
+            </div>
+            <div class="state-row"><span>speed</span><b id="spSpeed">-</b></div>
+            <div class="state-row"><span>jumpPower</span><b id="spJumpPower">-</b></div>
+            <div class="state-row"><span>size</span><b id="spSize">-</b></div>
+            <div class="state-row"><span>health</span><b id="spHealth">-</b></div>
+            <div class="state-row"><span>coins</span><b id="spCoins">-</b></div>
+            <div class="state-row"><span>invincible</span><b id="spInvincible">false</b></div>
+            <div class="state-row"><span>gravity</span><b id="spGravity">1</b></div>
+            <div class="state-row"><span>fly</span><b id="spFly">false</b></div>
+            <div class="state-row"><span>ghost</span><b id="spGhost">false</b></div>
+            <div class="state-row"><span>level</span><b id="spLevel">1</b></div>
+            <div class="state-row"><span>godDoor</span><b id="spGodDoor">false</b></div>
+            <div class="state-foot">Tip: click any spike or gate to edit its value.</div>
+          </aside>
+
+          <!-- Cheat Typing Feedback -->
+          <div class="cheat-typing" id="cheatTyping" hidden role="status" aria-live="polite"></div>
+
+          <!-- First-visit Start Overlay (dismissed on click/key) -->
+          <div class="msg-overlay welcome-overlay show" id="welcomeOverlay">
+            <div class="welcome-card">
+              <div class="welcome-kicker">21 levels · 7 worlds</div>
+              <h2>Play, break the rules, reach the flag.</h2>
+              <p>
+                A friendly platformer with a twist: some levels look impossible until
+                you spot a secret code, click an obstacle to change it, or unlock the
+                Field Manual on <strong>Level 3</strong>.
+              </p>
+              <div class="welcome-keys">
+                <div><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><span>Move</span></div>
+                <div><kbd>Space</kbd><span>Jump</span></div>
+                <div><kbd>F</kbd> or Click<span>Shoot</span></div>
+                <div><kbd>Type</kbd><span>Secret codes</span></div>
+              </div>
+              <div class="welcome-actions">
+                <button type="button" class="btn-primary" id="startBtn">Start Playing</button>
+                <button type="button" class="btn-ghost" id="howToBtn">How it works</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pause Overlay -->
+          <div class="msg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+            <h2 id="pauseTitle">PAUSED</h2>
+            <p id="pauseLevelName">W1-1 — Boot Sequence</p>
+            <div class="overlay-actions">
+              <button type="button" class="btn-primary" id="resumeBtn">Resume</button>
+              <button type="button" class="btn-ghost" id="pauseRetryBtn">Restart Level</button>
+            </div>
+          </div>
+
+          <!-- Game Over Overlay -->
+          <div class="msg-overlay" id="loseOverlay" role="dialog" aria-modal="true" aria-labelledby="loseTitle">
+            <h2 id="loseTitle">TRY AGAIN</h2>
+            <p id="loseReason">You didn't survive that jump.</p>
+            <p class="lose-manual-note" id="loseManualNote" hidden>
+              Your Field Manual locked again. Break the <strong>?</strong> box on Level 3 to unlock it.
+            </p>
+            <div class="overlay-actions">
+              <button type="button" class="btn-primary" id="retryBtn">Retry Level</button>
+              <button type="button" class="btn-ghost" id="goLevel3Btn" hidden>Go to Level 3</button>
+            </div>
+            <span class="overlay-shortcut">Press <kbd>Space</kbd> or <kbd>Enter</kbd> to retry immediately</span>
+          </div>
+
+          <!-- Win Overlay -->
+          <div class="msg-overlay" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+            <h2 id="winTitle">ALL CLEAR</h2>
+            <p>
+              You finished every world. Whether you used pure reflexes, edited obstacles,
+              or typed secret codes — that is the core idea: values stored only in your
+              browser can always be changed.
+            </p>
+            <div class="overlay-actions">
+              <button type="button" class="btn-primary" id="playAgainBtn">Play Again</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div id="stage-frame">
-        <div class="skies" aria-hidden="true">
-          <i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i>
-          <i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i>
-          <div class="sky-birds" aria-hidden="true">
-            <span class="sky-bird" style="--y: 46px; --d: 26s; --delay: 0s;"></span>
-            <span class="sky-bird" style="--y: 78px; --d: 34s; --delay: -11s; --s: .8;"></span>
-            <span class="sky-bird" style="--y: 30px; --d: 42s; --delay: -22s; --s: 1.2;"></span>
-          </div>
-        </div>
-        <div id="stage"></div>
-        <div class="stage-vignette" aria-hidden="true"></div>
-        <div class="scanlines" aria-hidden="true"></div>
-        <div class="state-panel" id="statePanel" hidden>
-          <div class="state-title">window.gameState</div>
-          <div class="state-row"><span>speed</span><b id="spSpeed">-</b></div>
-          <div class="state-row"><span>jumpPower</span><b id="spJumpPower">-</b></div>
-          <div class="state-row"><span>size</span><b id="spSize">-</b></div>
-          <div class="state-row"><span>health</span><b id="spHealth">-</b></div>
-          <div class="state-row"><span>coins</span><b id="spCoins">-</b></div>
-          <div class="state-row"><span>invincible</span><b id="spInvincible">false</b></div>
-          <div class="state-row"><span>gravity</span><b id="spGravity">1</b></div>
-          <div class="state-row"><span>fly</span><b id="spFly">false</b></div>
-          <div class="state-row"><span>ghost</span><b id="spGhost">false</b></div>
-          <div class="state-row"><span>level</span><b id="spLevel">1</b></div>
-          <div class="state-row"><span>godDoor</span><b id="spGodDoor">false</b></div>
-        </div>
-        <div class="cheat-typing" id="cheatTyping" hidden></div>
-        <div class="msg-overlay" id="loseOverlay">
-          <h2>GAME OVER</h2>
-          <p id="loseReason">You didn't survive that.</p>
-          <button id="retryBtn">Try Again</button>
-        </div>
-        <div class="msg-overlay" id="winOverlay">
-          <h2>★ ALL CLEAR ★</h2>
-          <p>
-            You made it through every world! However you did it — legit reflexes
-            or console magic — that's the lesson: client-side values are never
-            trustworthy.
-          </p>
-          <button id="playAgainBtn">Play Again</button>
-        </div>
-      </div>
+      <!-- Active cheats banner -->
+      <div class="cheat-line" id="cheatLine" hidden role="status" aria-live="polite"></div>
 
-      <div class="hintbar" id="hintbar">
+      <!-- Friendly Hint Bar -->
+      <section class="hintbar" id="hintbar" aria-label="Level hint">
+        <div class="hint-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M8 2a4 4 0 0 0-2.4 7.2c.4.3.7.8.8 1.3h3.2c.1-.5.4-1 .8-1.3A4 4 0 0 0 8 2zM6.2 12.2h3.6M6.8 14h2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
         <div class="hint-body">
-          <span class="hint-text" id="hintText">Collect coins to earn hints!</span>
-          <span class="hint-cheat" id="hintCheat" hidden></span>
+          <span class="hint-text" id="hintText">Collect coins to unlock a hint for this level.</span>
+          <div class="hint-cheat-row" id="hintCheatRow" hidden>
+            <span class="hint-cheat" id="hintCheat"></span>
+            <button type="button" class="hint-try-btn" id="hintUseBtn" hidden>Apply Code</button>
+          </div>
         </div>
         <span class="hint-cost" id="hintCost"></span>
-        <button class="hint-btn" id="hintBtn" disabled>Buy Hint</button>
+        <button type="button" class="hint-btn" id="hintBtn" disabled>Buy Hint</button>
+      </section>
+
+      <!-- Touch / On-screen controls (always visible on coarse/small screens) -->
+      <div class="touch-bar" id="touchBar" aria-label="On-screen game controls">
+        <div class="touch-left">
+          <button type="button" class="touch-btn" data-key="arrowleft" aria-label="Move left">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="touch-btn" data-key="arrowright" aria-label="Move right">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="touch-right">
+          <button type="button" class="touch-btn touch-fire" id="touchFireBtn" aria-label="Shoot fireball">Fire</button>
+          <button type="button" class="touch-btn touch-jump" data-key=" " aria-label="Jump">Jump</button>
+        </div>
       </div>
-      <div class="controls-note">
-        <kbd>←</kbd><kbd>→</kbd> Move &nbsp;
-        <kbd>Space</kbd> Jump &nbsp;
-        <kbd>F</kbd> / <kbd>Click</kbd> Shoot fireball &nbsp;
-        <kbd>R</kbd> Reset &nbsp;
-        <kbd>`</kbd> State panel &nbsp;
-        <kbd>Type</kbd> Type cheat codes while you play — list in the Manual
+
+      <!-- Compact Level Selector Rail -->
+      <nav class="level-strip-wrap" aria-label="Level selector">
+        <div class="level-strip" id="levelStrip"></div>
+      </nav>
+
+      <!-- Concise Keyboard Bar -->
+      <footer class="controls-note">
+        <span><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> Move</span>
+        <span><kbd>Space</kbd> / <kbd>↑</kbd> Jump</span>
+        <span><kbd>F</kbd> or Click Shoot</span>
+        <span><kbd>R</kbd> Retry</span>
+        <span><kbd>Esc</kbd> Pause</span>
+        <span><kbd>`</kbd> Inspector</span>
+        <span>Click spikes or gates to edit rules</span>
+      </footer>
+    </main>
+
+    <!-- Field Manual Modal -->
+    <div class="modal-backdrop" id="manualBackdrop" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+      <div class="modal modal-wide">
+        <div class="modal-head">
+          <div>
+            <h2 id="manualTitle">Field Manual</h2>
+            <p class="modal-subtitle">Plain-English guide to every secret code and rule trick.</p>
+          </div>
+          <button type="button" class="modal-close" id="closeManual" aria-label="Close Field Manual">×</button>
+        </div>
+
+        <div class="modal-tabs" role="tablist" aria-label="Manual sections">
+          <button type="button" class="modal-tab active" role="tab" aria-selected="true" data-tab="cheats">Secret Codes</button>
+          <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="tricks">Click &amp; Console Tricks</button>
+          <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="why">Why This Works</button>
+        </div>
+
+        <div class="modal-panel" data-panel="cheats">
+          <p class="panel-intro">
+            Just type any word below while playing — no box to click. Both the Nepali word and the classic English word work. Codes reset when you enter a new level.
+          </p>
+          <div class="cheat-grid" id="manualCheatGrid"></div>
+          <p class="panel-note">
+            Remember: this Manual stays unlocked across every level until you die. If you fall or hit 0 HP, break the <strong>?</strong> box on <strong>Level 3</strong> again to reopen it.
+          </p>
+        </div>
+
+        <div class="modal-panel" data-panel="tricks" hidden>
+          <h3>1. Click any obstacle on screen</h3>
+          <p>
+            Click any red spike, moving spike, spike ball, fire bar, or locked gate directly on the game stage. A small rule box opens where you can change its damage or required coins — set it to <code>0</code> and press Apply.
+          </p>
+
+          <h3>2. Watch live values</h3>
+          <p>
+            Click the <strong>Inspector</strong> button above the stage (or press <kbd>`</kbd>) to watch values like <code>speed</code>, <code>jumpPower</code>, and <code>coins</code> update live whenever you play or use a code.
+          </p>
+
+          <h3>3. Browser Console shortcuts (optional)</h3>
+          <p>If you want to peek under the hood, press <kbd>F12</kbd> (or right-click → Inspect → Console) and try:</p>
+          <ul class="code-list">
+            <li><code>gameState.level = 3</code><span>Jump directly to any level (1–21)</span></li>
+            <li><code>gameState.godDoor = true</code><span>Open every coin gate at once</span></li>
+            <li><code>world.hack()</code><span>Turn on all powers, open gates, +1000 coins</span></li>
+            <li><code>world.next()</code> / <code>world.prev()</code><span>Step forward or back one level</span></li>
+            <li><code>world.reset()</code><span>Clear saved progress and start fresh</span></li>
+          </ul>
+        </div>
+
+        <div class="modal-panel" data-panel="why" hidden>
+          <h3>The big idea behind ROOTRUN</h3>
+          <p>
+            Every rule that decides if you jumped far enough, took damage, or unlocked a gate is stored right inside your own web browser. Because nothing checks those values on a server, you can bend or break any of them.
+          </p>
+          <p>
+            That is why real websites and online games never trust the browser alone for scores, money, or security checks — they always verify important decisions on a server.
+          </p>
+          <h3>How to play comfortably</h3>
+          <ul>
+            <li>Stuck on a level? Collect coins and press <strong>Buy Hint</strong> to reveal a plain-English tip and a one-click cheat code.</li>
+            <li>Need to return to Level 3 to re-unlock the Manual? Click <strong>W1-3</strong> in the level bar below the stage.</li>
+            <li>All progress, bought hints, best times, and awards are saved automatically on this device.</li>
+          </ul>
+        </div>
       </div>
-      <div class="cheat-line" id="cheatLine" hidden></div>
     </div>
 
-    <div class="modal-backdrop" id="manualBackdrop">
+    <!-- Achievements Modal -->
+    <div class="modal-backdrop" id="achBackdrop" role="dialog" aria-modal="true" aria-labelledby="achTitle">
       <div class="modal">
-        <button class="modal-close" id="closeManual">×</button>
-        <h2>★ Field Manual</h2>
-        <p>
-          This game keeps its rules in plain JavaScript, out where you can see
-          them. Some levels are impossible through normal play — by design.
-          Here's how to look inside.
-        </p>
-        <h3>1. Cheat codes (GTA style)</h3>
-        <p>Type these words during play. Each one edits the same values you would edit in the console — just wrapped in a word. Nepali words are the main codes. The old English GTA words still work too.</p>
-        <ul>
-          <li><code>DHAN</code> (or <code>HESOYAM</code>) — full health + 10000 coins</li>
-          <li><code>JYAN</code> (or <code>ASPIRINE</code>) — full health</li>
-          <li><code>UDA</code> (or <code>HOPTOIT</code>) — super jump</li>
-          <li><code>XITO</code> (or <code>GOTTAGOFAST</code>) — super speed</li>
-          <li><code>AMAR</code> (or <code>GODMODE</code>) — no damage from hazards</li>
-          <li><code>SANO</code> (or <code>SHRINKME</code>) — half size</li>
-          <li><code>AKASH</code> (or <code>MOONWALK</code>) — low gravity, floaty jumps</li>
-          <li><code>UDNA</code> (or <code>ROCKETMAN</code>) — fly while you hold Space</li>
-          <li><code>BHOOT</code> (or <code>GHOSTWALK</code>) — walk through gates and tunnels</li>
-          <li><code>THULO</code> (or <code>BIGHEAD</code>) — double size</li>
-          <li><code>PAISA</code> (or <code>COINRAIN</code>) — add 500 coins</li>
-          <li><code>SABAI</code> (or <code>SANANDREAS</code>) — activate all cheats at once</li>
-        </ul>
-        <p>Each level has a buyable hint. The hint also shows one useful cheat code for that level, so new players can learn the cheats as they play.</p>
-        <p>Cheats last only for the current level. Each new level starts with the default values.</p>
-        <p>Shoot the floating <code>?</code> target on Level 3 with fireballs. Hit it 3 times to unlock the Manual until you die.</p>
-        <p>Press <code>`</code> (backtick key) to open the live <code>window.gameState</code> panel. Watch each value change when a cheat runs.</p>
-
-        <h3>2. Change the world from the Console</h3>
-        <p>The same Console can also jump levels and open gates. Try:</p>
-        <ul>
-          <li><code>gameState.level = 21</code> — jump straight to that level</li>
-          <li><code>gameState.godDoor = true</code> — all gates open</li>
-          <li><code>world.hack()</code> — turn on every cheat, open every gate, add 1000 coins</li>
-          <li><code>world.next()</code> / <code>world.prev()</code> — move one level</li>
-          <li><code>world.reset()</code> — clear saved progress</li>
-        </ul>
-        <p>You can also click any gate or red spike on the stage to open a small edit box. Change its <code>data-required</code> or <code>data-damage</code> value and press Apply.</p>
-        <p>Progress, bought hints, best times and achievements are saved in <code>localStorage</code>.</p>
-
-        <h3>3. Why this matters</h3>
-        <p>
-          Every value used to decide "did the player win" sits in the player's
-          own browser. Nothing is verified server-side. That's the lesson:
-          client-side code is never trustworthy for security decisions.
-        </p>
-        <h3>4. If stuck</h3>
-        <p>Spend coins to buy hints — they tell you which variable or technique to try next.</p>
-      </div>
-    </div>
-
-    <div class="modal-backdrop" id="achBackdrop">
-      <div class="modal">
-        <button class="modal-close" id="closeAch">×</button>
-        <h2>★ Achievements</h2>
-        <p id="achSummary">0 / 0 unlocked</p>
+        <div class="modal-head">
+          <div>
+            <h2 id="achTitle">Awards</h2>
+            <p class="modal-subtitle" id="achSummary">0 / 10 unlocked</p>
+          </div>
+          <button type="button" class="modal-close" id="closeAch" aria-label="Close Awards">×</button>
+        </div>
         <ul class="ach-list" id="achList"></ul>
-        <button class="ach-reset" id="resetProgressBtn">Reset all progress</button>
+        <div class="ach-footer">
+          <button type="button" class="ach-reset" id="resetProgressBtn">Reset all progress</button>
+          <span class="ach-confirm-note" id="resetConfirmNote" hidden>Click again to confirm</span>
+        </div>
       </div>
     </div>
+
+    <!-- Toast Container -->
+    <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
 
     <script src="js/levels.js"></script>
     <script src="js/rootrun.js"></script>
