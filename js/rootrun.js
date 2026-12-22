@@ -138,6 +138,7 @@
     switch (kind) {
       case "coin": tone(988, 0, 0.06, "triangle", 0.08); tone(1319, 0.05, 0.1, "triangle", 0.07); break;
       case "jump": tone(370, 0, 0.07, "triangle", 0.06); tone(560, 0.04, 0.09, "triangle", 0.05); break;
+      case "spring": tone(280, 0, 0.05, "triangle", 0.07); tone(520, 0.04, 0.08, "triangle", 0.07); tone(820, 0.09, 0.12, "triangle", 0.06); break;
       case "fire": tone(540, 0, 0.06, "triangle", 0.045); tone(260, 0.025, 0.075, "sawtooth", 0.03); break;
       case "hit": tone(220, 0, 0.07, "square", 0.05); break;
       case "target": tone(330, 0, 0.07, "triangle", 0.09); tone(440, 0.06, 0.07, "triangle", 0.09); tone(660, 0.12, 0.16, "triangle", 0.09); break;
@@ -1051,8 +1052,10 @@
     paused = false;
     if (pauseBtn) pauseBtn.setAttribute("aria-pressed", "false");
     stageFrame.classList.toggle("dark", !!lvl.dark);
-
     const formatted = formatLevelName(lvl.name);
+    const themeKey = (formatted.code.split("-")[0] || "W1").toLowerCase();
+    for (let wn = 1; wn <= 7; wn++) stageFrame.classList.remove("theme-w" + wn);
+    stageFrame.classList.add("theme-" + themeKey);
     if (levelChip) levelChip.textContent = formatted.code;
     if (stageBadgeCode) stageBadgeCode.textContent = formatted.code;
     if (stageBadgeName) stageBadgeName.textContent = formatted.title;
@@ -1101,6 +1104,8 @@
       movingSpikes: [],
       spikeBalls: [],
       fireBars: [],
+      jumpPads: [],
+      lasers: [],
       gates: [],
       coins: [],
       goal: lvl.goal,
@@ -1118,12 +1123,43 @@
       });
       d.dataset.idx = idx;
       d.dataset.baseX = mp.x;
-      d.dataset.moveX = mp.moveX;
+      d.dataset.baseY = mp.y;
+      d.dataset.moveX = mp.moveX || 0;
+      d.dataset.moveY = mp.moveY || 0;
       d.dataset.speed = mp.speed;
       stage.appendChild(d);
       ent.movingPlatforms.push({
-        el: d, baseX: mp.x, curX: mp.x, moveX: mp.moveX, speed: mp.speed,
-        y: mp.y, w: mp.w, h: mp.h,
+        el: d, baseX: mp.x, baseY: mp.y, curX: mp.x, curY: mp.y,
+        moveX: mp.moveX || 0, moveY: mp.moveY || 0, speed: mp.speed,
+        phase: mp.phase || 0, w: mp.w, h: mp.h,
+      });
+    });
+
+    (lvl.jumpPads || []).forEach((jp, idx) => {
+      const jw = jp.w || 34, jh = jp.h || 14;
+      const d = el("jump-pad", {
+        left: jp.x + "px", top: jp.y + "px", width: jw + "px", height: jh + "px",
+      });
+      d.dataset.idx = idx;
+      d.dataset.power = String(jp.power || 24);
+      d.title = "Click to edit bounce power (data-power)";
+      stage.appendChild(d);
+      ent.jumpPads.push({ el: d, x: jp.x, y: jp.y, w: jw, h: jh, cd: 0 });
+    });
+
+    (lvl.lasers || []).forEach((lz, idx) => {
+      const lh = lz.h || 120;
+      const d = el("laser", {
+        left: lz.x + "px", top: lz.y + "px", height: lh + "px",
+      });
+      d.dataset.idx = idx;
+      d.dataset.damage = String(lz.damage != null ? lz.damage : 60);
+      d.title = "Click to edit laser damage (data-damage)";
+      d.appendChild(el("laser-beam"));
+      stage.appendChild(d);
+      ent.lasers.push({
+        el: d, x: lz.x, y: lz.y, w: 10, h: lh,
+        period: lz.period || 130, offset: lz.offset || 0,
       });
     });
 
@@ -1245,7 +1281,7 @@
     addGate(lvl.gate3);
 
     stage.appendChild(el("goal", {
-      left: lvl.goal.x + "px", top: "0px", height: GROUND_Y + "px",
+      left: lvl.goal.x + "px", top: "0px", height: (lvl.goal.y || GROUND_Y) + "px",
     }));
 
     playerEl = el("", { left: px + "px", top: py + "px" });
@@ -1446,7 +1482,8 @@
   function openObstacleEditor(targetObj, e) {
     closeObstacleEditor();
     const isGate = targetObj.classList.contains("gate");
-    const attr = isGate ? "required" : "damage";
+    const isPad = targetObj.classList.contains("jump-pad");
+    const attr = isGate ? "required" : isPad ? "power" : "damage";
     const cur = targetObj.dataset[attr] != null ? targetObj.dataset[attr] : "0";
     const p = pointerWorld(e);
 
@@ -1458,9 +1495,9 @@
     const head = el("oe-head");
     const titleWrap = document.createElement("div");
     const title = el("oe-title");
-    title.textContent = isGate ? "Coins needed to open gate" : "Damage on hit (HP)";
+    title.textContent = isGate ? "Coins needed to open gate" : isPad ? "Bounce launch power" : "Damage on hit (HP)";
     const attrNote = el("oe-attr");
-    attrNote.textContent = isGate ? "data-required" : "data-damage";
+    attrNote.textContent = isGate ? "data-required" : isPad ? "data-power" : "data-damage";
     titleWrap.appendChild(title);
     titleWrap.appendChild(attrNote);
 
@@ -1486,7 +1523,7 @@
     row.appendChild(applyBtn);
 
     const quick = el("oe-quick");
-    const presets = isGate ? [0, 10, 50, 500] : [0, 10, 50, 100];
+    const presets = isGate ? [0, 10, 50, 500] : isPad ? [14, 22, 30, 42] : [0, 10, 50, 100];
     presets.forEach(num => {
       const qb = document.createElement("button");
       qb.type = "button";
@@ -1506,6 +1543,8 @@
         const gl = targetObj.querySelector(".gate-label");
         if (gl) gl.textContent = val + " coins";
         showToast("Gate now requires " + val + " coins", "cheat");
+      } else if (isPad) {
+        showToast("Jump pad power set to " + val, "cheat");
       } else {
         showToast("Hazard damage set to " + val, "cheat");
       }
@@ -1537,7 +1576,7 @@
     if (e.pointerType === "mouse" && e.button !== 0) return;
     ensureAudio();
     if (welcomeActive || paused || !running) return;
-    const editable = e.target.closest && e.target.closest(".gate, .spike, .spike-ball, .fire-bar");
+    const editable = e.target.closest && e.target.closest(".gate, .spike, .spike-ball, .fire-bar, .jump-pad, .laser");
     if (editable) {
       e.preventDefault();
       openObstacleEditor(editable, e);
@@ -1988,14 +2027,43 @@
 
     for (let mi = 0; mi < ent.movingPlatforms.length; mi++) {
       const mp = ent.movingPlatforms[mi];
-      const newX = mp.baseX + Math.sin(simTick * 0.03 * mp.speed) * (mp.moveX / 2);
+      const wave = Math.sin(simTick * 0.03 * mp.speed + mp.phase);
+      const newX = mp.baseX + wave * (mp.moveX / 2);
+      const newY = mp.baseY + wave * (mp.moveY / 2);
       const dx = newX - mp.curX;
+      const prevY = mp.curY;
       mp.curX = newX;
-      mp.el.style.left = newX + "px";
+      mp.curY = newY;
+      if (mp.moveX) mp.el.style.left = newX + "px";
+      if (mp.moveY) mp.el.style.top = newY + "px";
       if (px + w > newX && px < newX + mp.w &&
-          py + h >= mp.y && py + h <= mp.y + mp.h + 14 && vy >= 0) {
-        py = mp.y - h; vy = 0; onGround = true; onAnyPlatform = true;
+          py + h >= Math.min(prevY, newY) - 4 && py + h <= Math.max(prevY, newY) + mp.h + 14 && vy >= 0) {
+        py = newY - h;
+        vy = 0;
+        onGround = true;
+        onAnyPlatform = true;
         px = Math.max(0, Math.min(STAGE_W - w, px + dx));
+      }
+    }
+
+    // Jump pads (clickable live data-power)
+    for (let ji = 0; ji < ent.jumpPads.length; ji++) {
+      const jp = ent.jumpPads[ji];
+      if (jp.cd > 0) jp.cd--;
+      if (jp.cd === 0 && px + w > jp.x && px < jp.x + jp.w &&
+          py + h >= jp.y && py + h <= jp.y + jp.h + 12 && vy >= 0) {
+        const power = parseFloat(jp.el.dataset.power);
+        vy = -(isNaN(power) ? 24 : power);
+        py = jp.y - h;
+        onGround = false;
+        coyoteTimer = 0;
+        jp.cd = 12;
+        jp.el.classList.remove("boing");
+        void jp.el.offsetWidth;
+        jp.el.classList.add("boing");
+        setTimeout(() => jp.el.classList.remove("boing"), 180);
+        spawnPuff(jp.x + jp.w / 2, jp.y, 8, "coin");
+        sfx("spring");
       }
     }
 
@@ -2109,6 +2177,25 @@
             if (amount > 0) { damageFx(); sfx("damage"); }
           }
           break;
+        }
+      }
+    }
+
+    for (let li = 0; li < ent.lasers.length; li++) {
+      const lz = ent.lasers[li];
+      const phase = (simTick + lz.offset) % lz.period;
+      const active = phase < lz.period * 0.42;
+      const warn = !active && phase > lz.period * 0.78;
+      lz.el.classList.toggle("active", active);
+      lz.el.classList.toggle("warn", warn);
+      if (active && px + w > lz.x + 1 && px < lz.x + lz.w - 1 &&
+          py + h > lz.y && py < lz.y + lz.h) {
+        if (hurtCooldown <= 0 && !gs.invincible) {
+          const dmg = parseInt(lz.el.dataset.damage, 10);
+          const amount = isNaN(dmg) ? 60 : dmg;
+          gs.health -= amount;
+          hurtCooldown = 45;
+          if (amount > 0) { damageFx(); sfx("damage"); }
         }
       }
     }

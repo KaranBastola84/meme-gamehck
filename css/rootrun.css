@@ -2232,6 +2232,170 @@ kbd {
   .controls-note { display: none; }
 }
 
+/* ── 7 Distinct World Visual Themes ── */
+#stage-frame.theme-w2 .skies {
+  background: linear-gradient(180deg, #2b6f84 0%, #4b9fb0 48%, #9bd6d9 82%, #d5f0ee 100%);
+}
+#stage-frame.theme-w2 .platform {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0 2px, transparent 7px),
+    repeating-linear-gradient(90deg, #4f6368 0 18px, #2b383d 18px 20px),
+    repeating-linear-gradient(180deg, #5c7278 0 13px, #2b383d 13px 15px);
+  border-top-color: #93c4a4;
+  border-bottom-color: #1c262a;
+}
+
+#stage-frame.theme-w3 .skies {
+  background: linear-gradient(180deg, #232c52 0%, #494270 46%, #9b6c6a 78%, #d9a077 100%);
+}
+#stage-frame.theme-w3 .sky-cloud {
+  background: linear-gradient(180deg, #f3d6c4 55%, #c99d99 100%);
+  opacity: 0.72;
+}
+#stage-frame.theme-w3 .platform {
+  background:
+    linear-gradient(180deg, rgba(255, 224, 150, 0.28) 0 2px, transparent 7px),
+    repeating-linear-gradient(90deg, #6e522e 0 18px, #3b2a14 18px 20px),
+    repeating-linear-gradient(180deg, #826238 0 13px, #3b2a14 13px 15px);
+  border-top-color: #f0c260;
+  border-bottom-color: #261909;
+}
+
+#stage-frame.theme-w4 .skies {
+  background: linear-gradient(180deg, #2a1c28 0%, #5c2b2c 46%, #b24c2a 80%, #e68a3e 100%);
+}
+#stage-frame.theme-w4 .sky-cloud {
+  background: linear-gradient(180deg, #70494b 55%, #4a2d33 100%);
+  opacity: 0.52;
+}
+#stage-frame.theme-w4 .platform {
+  background:
+    linear-gradient(180deg, rgba(255, 160, 100, 0.24) 0 2px, transparent 7px),
+    repeating-linear-gradient(90deg, #3c3a46 0 18px, #1d1b24 18px 20px),
+    repeating-linear-gradient(180deg, #4b4858 0 13px, #1d1b24 13px 15px);
+  border-top-color: #ff9a52;
+  border-bottom-color: #14121a;
+}
+
+#stage-frame.theme-w5 .skies {
+  background: linear-gradient(180deg, #1a54a8 0%, #3783dc 46%, #88c5fa 80%, #d9efff 100%);
+}
+#stage-frame.theme-w5 .platform {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 7px),
+    repeating-linear-gradient(90deg, #647c99 0 18px, #35475e 18px 20px),
+    repeating-linear-gradient(180deg, #7893b3 0 13px, #35475e 13px 15px);
+  border-top-color: #cfe8ff;
+  border-bottom-color: #212e40;
+}
+
+#stage-frame.theme-w6 .skies {
+  background: linear-gradient(180deg, #141624 0%, #311b2a 48%, #5e222e 82%, #2c131d 100%);
+}
+#stage-frame.theme-w6 .sky-cloud {
+  background: linear-gradient(180deg, #45303f 55%, #2a1d28 100%);
+  opacity: 0.45;
+}
+#stage-frame.theme-w6 .platform {
+  background:
+    linear-gradient(180deg, rgba(255, 110, 110, 0.22) 0 2px, transparent 7px),
+    repeating-linear-gradient(90deg, #332e3c 0 18px, #18141f 18px 20px),
+    repeating-linear-gradient(180deg, #40384b 0 13px, #18141f 13px 15px);
+  border-top-color: #d66862;
+  border-bottom-color: #0e0b14;
+}
+
+#stage-frame.theme-w7 .platform {
+  background:
+    linear-gradient(180deg, rgba(105, 233, 144, 0.28) 0 2px, transparent 7px),
+    repeating-linear-gradient(90deg, #1a2838 0 18px, #0c141f 18px 20px),
+    repeating-linear-gradient(180deg, #22354a 0 13px, #0c141f 13px 15px);
+  border-top-color: #55e089;
+  border-bottom-color: #060a10;
+}
+
+/* ── Jump Pad (clickable data-power) ── */
+.jump-pad {
+  position: absolute;
+  z-index: 3;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.jump-pad::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 7px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(180deg, #fff099 0%, #f5b93b 60%, #c9860d 100%);
+  border: 2px solid #4d3000;
+  box-shadow: 0 0 10px rgba(245, 185, 59, 0.55);
+  transition: transform 0.12s var(--ease-out);
+}
+.jump-pad::after {
+  content: "";
+  display: block;
+  width: 72%;
+  height: 7px;
+  margin: 0 auto;
+  background: repeating-linear-gradient(90deg, #9aa6bf 0 4px, #3b4459 4px 8px);
+  border: 1.5px solid #161b26;
+  border-top: none;
+}
+.jump-pad.boing::before {
+  transform: translateY(-7px) scaleY(1.25);
+}
+.jump-pad:hover {
+  filter: brightness(1.25) drop-shadow(0 0 7px rgba(245, 185, 59, 0.85));
+}
+
+/* ── Timed Laser Beam (clickable data-damage) ── */
+.laser {
+  position: absolute;
+  z-index: 6;
+  width: 10px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.laser::before,
+.laser::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  width: 16px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #3c465c, #8c9bb8, #3c465c);
+  border: 1.5px solid #101520;
+}
+.laser::before { top: -4px; }
+.laser::after { bottom: -4px; }
+.laser-beam {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
+  width: 6px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff3040, #fff0f2 50%, #ff3040);
+  box-shadow: 0 0 10px rgba(255, 48, 64, 0.95), 0 0 20px rgba(255, 48, 64, 0.55);
+  opacity: 0;
+  transition: opacity 0.08s ease;
+}
+.laser.warn .laser-beam {
+  opacity: 0.32;
+  background: #ffd23e;
+  box-shadow: 0 0 6px rgba(255, 210, 62, 0.8);
+}
+.laser.active .laser-beam {
+  opacity: 1;
+}
+.laser:hover {
+  filter: brightness(1.25) drop-shadow(0 0 7px rgba(255, 96, 112, 0.9));
+}
+
 /* ── Reduced Motion Support ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
