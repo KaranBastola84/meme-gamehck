@@ -120,40 +120,7 @@
           them. Some levels are impossible through normal play — by design.
           Here's how to look inside.
         </p>
-        <h3>1. Open DevTools (F12)</h3>
-        <p>Press <code>F12</code> or right-click → <code>Inspect</code>.</p>
-
-        <h3>2. Console — Direct variable editing</h3>
-        <p>The game exposes <code>window.gameState</code>. Try:</p>
-        <ul>
-          <li><code>gameState</code> — inspect all values</li>
-          <li><code>gameState.speed = 10</code></li>
-          <li><code>gameState.jumpPower = 25</code></li>
-          <li><code>gameState.size = 0.5</code></li>
-          <li><code>gameState.health = 500</code></li>
-          <li><code>gameState.coins = 999</code></li>
-        </ul>
-
-        <h3>3. Elements tab</h3>
-        <p>
-          Obstacles carry <code>data-</code> attributes — like
-          <code>data-required="500"</code> on gates. Edit them directly.
-        </p>
-
-        <h3>4. Advanced techniques</h3>
-        <ul>
-          <li><code>localStorage</code> — persist/restore game state</li>
-          <li><code>Object.defineProperty()</code> — intercept property access</li>
-          <li><code>new Proxy()</code> — monitor all state changes</li>
-          <li><code>eval()</code> — execute arbitrary code</li>
-          <li><code>document.querySelector()</code> — find hidden elements</li>
-          <li><code>__proto__</code> — prototype chain manipulation</li>
-          <li>CSS injection via <code>element.style</code></li>
-          <li><code>delete</code> operator to remove properties</li>
-          <li><code>Object.freeze()</code> / <code>Object.seal()</code></li>
-        </ul>
-
-        <h3>5. Cheat codes (GTA style)</h3>
+        <h3>1. Cheat codes (GTA style)</h3>
         <p>Type these words during play. Each one edits the same values you would edit in the console — just wrapped in a word. Nepali words are the main codes. The old English GTA words still work too.</p>
         <ul>
           <li><code>DHAN</code> (or <code>HESOYAM</code>) — full health + 10000 coins</li>
@@ -171,15 +138,16 @@
         </ul>
         <p>Each level has a buyable hint. The hint also shows one useful cheat code for that level, so new players can learn the cheats as they play.</p>
         <p>Cheats last only for the current level. Each new level starts with the default values.</p>
+        <p>Shoot the floating <code>?</code> target in the sky with fireballs. Hit it 3 times to open this Manual.</p>
         <p>Press <code>`</code> (backtick key) to open the live <code>window.gameState</code> panel. Watch each value change when a cheat runs.</p>
 
-        <h3>6. Why this matters</h3>
+        <h3>2. Why this matters</h3>
         <p>
           Every value used to decide "did the player win" sits in the player's
           own browser. Nothing is verified server-side. That's the lesson:
           client-side code is never trustworthy for security decisions.
         </p>
-        <h3>7. If stuck</h3>
+        <h3>3. If stuck</h3>
         <p>Spend coins to buy hints — they tell you which variable or technique to try next.</p>
       </div>
     </div>

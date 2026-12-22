@@ -41,6 +41,11 @@
   let playerEl = null;
   let spriteDrawn = "";                 // last sprite key drawn ("pose|dir")
   let pX = null, pY = null, pS = null;  // last-written player style values
+  const TARGET = { x: 430, y: 46, w: 46, h: 46, hp: 3 }; // floating "?" target
+  let targetEl = null;
+  let targetHp = TARGET.hp;
+  let targetBroken = false;
+  let targetDestroyed = false;          // once broken, the target stays gone for all later levels
   const fallingTimers = new Map();      // entity -> timeout id
 
   /* ── static UI refs (resolved once) ── */
@@ -285,6 +290,47 @@
     }
   }
 
+  /* Check if a shot path from (x1,y1) to (x2,y2) hits the "?" target. */
+  function segmentHitsTarget(x1, y1, x2, y2) {
+    if (targetBroken || !targetEl) return null;
+    const steps = Math.max(8, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 8));
+    for (let i = 1; i <= steps; i++) {
+      const f = i / steps;
+      const x = x1 + (x2 - x1) * f;
+      const y = y1 + (y2 - y1) * f;
+      if (x >= TARGET.x - 6 && x <= TARGET.x + TARGET.w + 6 &&
+          y >= TARGET.y - 6 && y <= TARGET.y + TARGET.h + 6) {
+        return { x: x, y: y };
+      }
+    }
+    return null;
+  }
+
+  function hitTarget(x, y) {
+    if (targetBroken || !targetEl) return;
+    targetHp -= 1;
+    spawnPuff(x, y, 12, "fire");
+    targetEl.classList.remove("hit");
+    void targetEl.offsetWidth;
+    targetEl.classList.add("hit");
+    setTimeout(() => { if (targetEl) targetEl.classList.remove("hit"); }, 200);
+    if (targetHp <= 0) {
+      targetBroken = true;
+      targetDestroyed = true;
+      targetEl.classList.add("broken");
+      const mx = TARGET.x + TARGET.w / 2, my = TARGET.y + TARGET.h / 2;
+      spawnPuff(mx, my, 26, "fire");
+      spawnPuff(mx, my, 18, "coin");
+      showToast("💥 Target destroyed! Opening the Manual...", "cheat");
+      setTimeout(() => {
+        if (targetEl) targetEl.style.display = "none";
+        document.getElementById("manualBackdrop").classList.add("show");
+      }, 450);
+    } else {
+      showToast("🎯 Hit! " + targetHp + " more to open the Manual");
+    }
+  }
+
   /* Demo fireball. Visual only. With no target, fires straight ahead
      (F key). With a target point, fires toward it (mouse). */
   function demoFireball(targetX, targetY) {
@@ -304,6 +350,8 @@
     let ey = cy + dy * dist;
     ex = Math.max(6, Math.min(STAGE_W - 6, ex));
     ey = Math.max(6, Math.min(STAGE_H - 6, ey));
+    const hitAt = segmentHitsTarget(cx, cy, ex, ey);
+    if (hitAt) { ex = hitAt.x; ey = hitAt.y; }
     const sx = ex - cx, sy = ey - cy;
     const size = 12;
     const b = document.createElement("i");
@@ -318,7 +366,8 @@
     stage.appendChild(b);
     setTimeout(() => {
       if (!b.parentNode) return;
-      spawnPuff(ex, ey, 10, "fire");
+      if (hitAt) hitTarget(ex, ey);
+      else spawnPuff(ex, ey, 10, "fire");
       b.remove();
     }, ms);
     spawnPuff(cx + dx * 14, cy + dy * 14, 4, "fire");
@@ -411,6 +460,23 @@
     stageFrame.classList.toggle("dark", !!lvl.dark);
 
     addDecorations(!!lvl.dark);
+
+    // Floating "?" target: shoot it 3 times to open the Manual.
+    // Once destroyed, it does not come back on later levels.
+    targetEl = null;
+    targetHp = TARGET.hp;
+    targetBroken = targetDestroyed;
+    if (!targetDestroyed) {
+      targetEl = el("cheat-target", {
+        left: TARGET.x + "px", top: TARGET.y + "px",
+        width: TARGET.w + "px", height: TARGET.h + "px",
+      });
+      const q = document.createElement("span");
+      q.textContent = "?";
+      targetEl.appendChild(q);
+      targetEl.title = "Shoot me 3 times to open the Manual";
+      stage.appendChild(targetEl);
+    }
 
     ent = {
       platforms: lvl.platforms,

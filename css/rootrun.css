@@ -904,6 +904,33 @@
       #player.fx-amar {
         filter: drop-shadow(0 0 10px rgba(255, 210, 62, .95));
       }
+      /* floating "?" target: shoot it 3 times to open the Manual */
+      .cheat-target {
+        position: absolute; z-index: 11; display: flex; align-items: center; justify-content: center;
+        font-family: var(--nintendo-font); font-size: 18px; color: #04220a;
+        background: radial-gradient(circle at 35% 28%, #d6ffdd, #7cff8a 45%, #1fc93b 100%);
+        border: 3px solid #04220a; border-radius: 8px;
+        box-shadow: 0 0 16px rgba(124, 255, 138, .85), inset 0 -4px 0 rgba(0, 0, 0, .25);
+        cursor: crosshair; user-select: none;
+      }
+      .cheat-target span {
+        display: block; animation: targetBob 1.8s ease-in-out infinite;
+      }
+      @keyframes targetBob {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(-6px); }
+      }
+      .cheat-target.hit { animation: targetHit .18s linear; }
+      @keyframes targetHit {
+        0%, 100% { transform: translateX(0); }
+        25%      { transform: translateX(-5px); }
+        75%      { transform: translateX(5px); }
+      }
+      .cheat-target.broken { animation: targetBreak .45s ease-out forwards; }
+      @keyframes targetBreak {
+        from { transform: scale(1) rotate(0); opacity: 1; }
+        to   { transform: scale(1.6) rotate(18deg); opacity: 0; }
+      }
       /* birds (bats on dark levels) in the sky */
       .sky-birds { position: absolute; inset: 0; pointer-events: none; }
       .sky-bird {
