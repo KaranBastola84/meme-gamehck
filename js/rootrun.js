@@ -869,11 +869,11 @@
       }
 
       const wobble = Math.sin(p.life * 0.65) * 0.08 + 1;
-      p.el.style.left = (p.x - 9) + "px";
-      p.el.style.top = (p.y - 9) + "px";
-      p.el.style.transform = "rotate(" + p.angleDeg + "deg) scale(" + wobble.toFixed(2) + ")";
+      p.el.style.transform =
+        "translate3d(" + (p.x - 9) + "px," + (p.y - 9) + "px,0) rotate(" +
+        p.angleDeg + "deg) scale(" + wobble.toFixed(2) + ")";
 
-      if (p.life % 2 === 0) {
+      if (p.life % 4 === 0) {
         spawnTrailDot(p.x - p.dx * 12, p.y - p.dy * 12, p.ghost);
       }
     }
@@ -1004,9 +1004,8 @@
 
     const b = document.createElement("i");
     b.className = "fireball" + (isGhost ? " ghost" : "");
-    b.style.left = (sx - 9) + "px";
-    b.style.top = (sy - 9) + "px";
-    b.style.transform = "rotate(" + angleDeg + "deg)";
+    b.style.transform =
+      "translate3d(" + (sx - 9) + "px," + (sy - 9) + "px,0) rotate(" + angleDeg + "deg)";
     stage.appendChild(b);
 
     projectiles.push({
@@ -1379,8 +1378,9 @@
       left: lvl.goal.x + "px", top: "0px", height: (lvl.goal.y || GROUND_Y) + "px",
     }));
 
-    playerEl = el("", { left: px + "px", top: py + "px" });
+    playerEl = el("", { left: "0px", top: "0px" });
     playerEl.id = "player";
+    playerEl.style.transform = "translate3d(" + px + "px," + py + "px,0)";
     const cv = document.createElement("canvas");
     cv.width = SPRITE_W;
     cv.height = SPRITE_H;
@@ -2477,16 +2477,17 @@
       return;
     }
 
-    // Render player sprite only when values change
-    if (px !== pX) { pX = px; playerEl.style.left = px + "px"; }
-    if (py !== pY) { pY = py; playerEl.style.top = py + "px"; }
-    if (gs.size !== pS) {
+    // Render player sprite only when values change (transform keeps it on the GPU layer)
+    const sizeChanged = gs.size !== pS;
+    if (sizeChanged) {
       if (pS !== null) py += PLAYER_H * (pS - gs.size);
       pS = gs.size;
+    }
+    if (px !== pX || py !== pY || sizeChanged) {
+      pX = px;
       pY = py;
-      playerEl.style.top = py + "px";
-      playerEl.style.transform = "scale(" + gs.size + ")";
-      playerEl.style.transformOrigin = "bottom center";
+      playerEl.style.transform =
+        "translate3d(" + px + "px," + py + "px,0) scale(" + gs.size + ")";
     }
 
     if (vx < -0.05) facing = -1;
