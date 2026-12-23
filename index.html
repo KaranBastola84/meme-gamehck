@@ -42,6 +42,10 @@
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.35-3.42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12.5 2v3.3H9.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="btn-label">Retry</span>
           </button>
+          <button type="button" class="hdr-btn" id="musicBtn" title="Toggle background music" aria-pressed="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.2a1.8 1.8 0 1 1-1.2-1.7V4.3l7-1.6v7.8a1.8 1.8 0 1 1-1.2-1.7V5.1L6 6.2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span class="btn-label" id="musicLabel">Music</span>
+          </button>
           <button type="button" class="hdr-btn" id="soundBtn" title="Toggle sound effects" aria-pressed="true">
             <svg class="icon-sound-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.8L8.5 3.2v9.6L5.3 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 5.6a3.5 3.5 0 0 1 0 4.8M12.8 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <svg class="icon-sound-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.8L8.5 3.2v9.6L5.3 10H2.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 6l3 4M14 6l-3 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -88,6 +92,10 @@
             <span class="stat-k">Coins</span>
             <span class="stat-v" id="rCoins">0</span>
           </div>
+          <div class="stat-item stat-tries" title="Attempts on this level">
+            <span class="stat-k">Tries</span>
+            <span class="stat-v" id="rTries">1</span>
+          </div>
         </div>
 
         <div class="hud-right">
@@ -121,6 +129,7 @@
           </div>
 
           <div id="stage"></div>
+          <div class="aim-reticle" id="aimReticle" hidden aria-hidden="true"></div>
           <div class="stage-vignette" aria-hidden="true"></div>
           <div class="scanlines" aria-hidden="true"></div>
 
@@ -188,6 +197,10 @@
           <div class="msg-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
             <h2 id="pauseTitle">PAUSED</h2>
             <p id="pauseLevelName">W1-1 — Boot Sequence</p>
+            <label class="casual-toggle" for="casualCheck">
+              <input type="checkbox" id="casualCheck" />
+              <span>Keep Manual unlocked after dying (Casual mode)</span>
+            </label>
             <div class="overlay-actions">
               <button type="button" class="btn-primary" id="resumeBtn">Resume</button>
               <button type="button" class="btn-ghost" id="pauseRetryBtn">Restart Level</button>
@@ -212,18 +225,24 @@
           <div class="msg-overlay" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
             <h2 id="winTitle">ALL CLEAR</h2>
             <p>
-              You finished every world. Whether you used pure reflexes, edited obstacles,
-              or typed secret codes — that is the core idea: values stored only in your
-              browser can always be changed.
+              You conquered all 7 worlds. Values stored only in your browser can always
+              be bent, edited, or broken — that is the core lesson.
             </p>
+            <div class="run-summary" id="runSummary">
+              <div><b id="sumTime">0.0s</b><span>Total best time</span></div>
+              <div><b id="sumLegit">0 / 21</b><span>Legit clears</span></div>
+              <div><b id="sumAwards">0 / 10</b><span>Awards</span></div>
+              <div><b id="sumEdits">0</b><span>Rules edited</span></div>
+            </div>
             <div class="overlay-actions">
               <button type="button" class="btn-primary" id="playAgainBtn">Play Again</button>
+              <button type="button" class="btn-ghost" id="copySummaryBtn">Copy Summary</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Active cheats banner -->
+      <!-- Active cheats banner (click any chip to turn it off) -->
       <div class="cheat-line" id="cheatLine" hidden role="status" aria-live="polite"></div>
 
       <!-- Friendly Hint Bar -->

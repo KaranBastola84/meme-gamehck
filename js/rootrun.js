@@ -57,9 +57,14 @@
       cheats: Array.isArray(p.cheats) ? p.cheats : [],
       hints: p.hints && typeof p.hints === "object" ? p.hints : {},
       best: p.best && typeof p.best === "object" ? p.best : {},
+      clearMode: p.clearMode && typeof p.clearMode === "object" ? p.clearMode : {},
+      edits: typeof p.edits === "number" ? p.edits : 0,
+      hasEditedObstacle: !!p.hasEditedObstacle,
       achievements: Array.isArray(p.achievements) ? p.achievements : [],
       targetDestroyed: !!p.targetDestroyed,
       sound: p.sound !== false,
+      music: !!p.music,
+      casual: !!p.casual,
       maxReached: typeof p.maxReached === "number" ? Math.max(p.maxReached, maxFromCleared) : maxFromCleared,
       seenWelcome: !!p.seenWelcome,
     };
@@ -107,8 +112,8 @@
 
   /* ── gentle Web Audio sound effects ── */
   let audioCtx = null;
-  function ensureAudio() {
-    if (!progress.sound) return null;
+  function ensureAudio(force) {
+    if (!progress.sound && !force) return null;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -213,6 +218,15 @@
   const loseManualNote = document.getElementById("loseManualNote");
   const goLevel3Btn = document.getElementById("goLevel3Btn");
   const winOverlay = document.getElementById("winOverlay");
+  const musicBtn = document.getElementById("musicBtn");
+  const musicLabel = document.getElementById("musicLabel");
+  const casualCheck = document.getElementById("casualCheck");
+  const aimReticle = document.getElementById("aimReticle");
+  const sumTime = document.getElementById("sumTime");
+  const sumLegit = document.getElementById("sumLegit");
+  const sumAwards = document.getElementById("sumAwards");
+  const sumEdits = document.getElementById("sumEdits");
+  const copySummaryBtn = document.getElementById("copySummaryBtn");
   const pauseBtn = document.getElementById("pauseBtn");
   const resetTopBtn = document.getElementById("resetBtn");
   const soundBtn = document.getElementById("soundBtn");
@@ -240,11 +254,63 @@
     jump: document.getElementById("rJump"),
     size: document.getElementById("rSize"),
     coins: document.getElementById("rCoins"),
+    tries: document.getElementById("rTries"),
     health: document.getElementById("rHealth"),
     bar: document.getElementById("healthBar"),
     barOuter: document.getElementById("healthBarOuter"),
   };
   let lastHud = { speed: "", jump: "", size: "", coins: "", health: "", coinsCheck: "" };
+  let lastTriesLevel = -1;
+  let levelTries = 1;
+  let editedThisLevel = false;
+  let cheatedThisLevel = false;
+  let musicTimer = null;
+  let musicStep = 0;
+
+  /* ── optional gentle retro background chiptune loop (OFF by default) ── */
+  const WORLD_MELODIES = [
+    [262, 330, 392, 523, 392, 330, 294, 392], // W1 bright meadow
+    [247, 294, 370, 494, 370, 294, 220, 330], // W2 pipeworks
+    [220, 262, 330, 392, 440, 392, 330, 262], // W3 vault
+    [196, 233, 294, 392, 294, 233, 175, 262], // W4 foundry
+    [294, 370, 440, 587, 440, 370, 330, 440], // W5 sky mirage
+    [175, 208, 262, 349, 262, 208, 165, 247], // W6 fortress
+    [165, 196, 247, 330, 392, 330, 247, 196], // W7 core
+  ];
+  function stopMusic() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  }
+  function startMusic() {
+    stopMusic();
+    if (!progress.music) return;
+    musicTimer = setInterval(() => {
+      if (!progress.music || paused || !running || welcomeActive) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) {
+        try { audioCtx = new AC(); } catch (_) { return; }
+      }
+      if (audioCtx.state === "suspended") return;
+      const wIdx = Math.min(WORLD_MELODIES.length - 1, Math.floor(currentLevelIndex / 3));
+      const seq = WORLD_MELODIES[wIdx];
+      const f = seq[musicStep % seq.length];
+      tone(f, 0, 0.14, "triangle", 0.028);
+      if (musicStep % 2 === 0) tone(f / 2, 0, 0.24, "sine", 0.024);
+      musicStep += 1;
+    }, 260);
+  }
+  function updateMusicBtn() {
+    if (!musicBtn) return;
+    musicBtn.setAttribute("aria-pressed", String(progress.music));
+    if (musicLabel) musicLabel.textContent = progress.music ? "On" : "Music";
+    musicBtn.title = progress.music ? "Turn off background music" : "Turn on gentle background music";
+  }
+  // Music has its own toggle, so resume audio on the first user gesture even when SFX are off.
+  function resumeAudioForMusic() {
+    if (progress.music) ensureAudio(true);
+  }
+  window.addEventListener("pointerdown", resumeAudioForMusic);
+  window.addEventListener("keydown", resumeAudioForMusic);
 
   const stateFields = {};
   ["speed", "jumpPower", "size", "health", "coins", "invincible", "gravity", "fly", "ghost", "level", "godDoor"].forEach(k => {
@@ -585,6 +651,7 @@
       else if (isCleared) btn.classList.add("done");
       else if (!isUnlocked) btn.classList.add("locked");
       if (i === MANUAL_LEVEL_INDEX && !targetDestroyed) btn.classList.add("has-manual");
+      if (progress.clearMode && progress.clearMode[i] === "legit") btn.classList.add("legit");
 
       btn.disabled = !isUnlocked;
       const parts = f.code.split("-");
@@ -598,7 +665,9 @@
       btn.appendChild(numSpan);
 
       let tip = f.code + " — " + f.title;
-      if (i === MANUAL_LEVEL_INDEX) tip += " (Manual ? box)";
+      if (progress.best[i] != null) tip += " · Best " + progress.best[i].toFixed(1) + "s";
+      if (progress.clearMode && progress.clearMode[i]) tip += " (" + progress.clearMode[i] + ")";
+      if (i === MANUAL_LEVEL_INDEX) tip += " [Manual ? box]";
       if (!isUnlocked) tip += " (locked)";
       btn.title = tip;
       btn.setAttribute("aria-label", tip);
@@ -1026,6 +1095,15 @@
     }
 
     levelStartTime = performance.now();
+    if (lastTriesLevel !== currentLevelIndex) {
+      lastTriesLevel = currentLevelIndex;
+      levelTries = 1;
+    } else {
+      levelTries += 1;
+    }
+    if (hud.tries) hud.tries.textContent = String(levelTries);
+    editedThisLevel = false;
+    cheatedThisLevel = false;
     closeObstacleEditor();
     clearProjectiles();
     stage.innerHTML = "";
@@ -1265,8 +1343,10 @@
 
     function addGate(g) {
       if (!g) return;
+      const floorPlat = lvl.platforms.find(p => p.x <= g.x + g.w && p.x + p.w >= g.x);
+      const gateBottom = floorPlat ? floorPlat.y : GROUND_Y;
       const gateEl = el("gate", {
-        left: g.x + "px", top: "0px", width: g.w + "px", height: GROUND_Y + "px",
+        left: g.x + "px", top: "0px", width: g.w + "px", height: gateBottom + "px",
       });
       gateEl.dataset.required = g.required;
       gateEl.title = "Click to edit coins required";
@@ -1279,6 +1359,21 @@
     addGate(lvl.gate);
     addGate(lvl.gate2);
     addGate(lvl.gate3);
+
+    // Subtle first-time "Click me" callout until player edits an obstacle once.
+    if (!progress.hasEditedObstacle) {
+      if (currentLevelIndex === 0 && ent.spikes.length > 0) {
+        const sp = ent.spikes[0];
+        const tip = el("click-me-hint", { left: (sp.x + sp.w / 2) + "px", top: (sp.y - 26) + "px" });
+        tip.textContent = "Click spike to edit";
+        stage.appendChild(tip);
+      } else if (ent.gates.length > 0 && currentLevelIndex <= 6) {
+        const gt = ent.gates[0];
+        const tip = el("click-me-hint", { left: (gt.x + gt.w / 2) + "px", top: "36px" });
+        tip.textContent = "Click gate to edit";
+        stage.appendChild(tip);
+      }
+    }
 
     stage.appendChild(el("goal", {
       left: lvl.goal.x + "px", top: "0px", height: (lvl.goal.y || GROUND_Y) + "px",
@@ -1316,7 +1411,7 @@
   /* ── overlays ── */
   function loseLevel(reason) {
     manualLostThisDeath = false;
-    if (targetDestroyed) {
+    if (targetDestroyed && !progress.casual) {
       targetDestroyed = false;
       progress.targetDestroyed = false;
       saveProgress();
@@ -1329,13 +1424,29 @@
     if (goLevel3Btn) goLevel3Btn.hidden = !(manualLostThisDeath && currentLevelIndex !== MANUAL_LEVEL_INDEX);
     loseReason.textContent = reason;
     loseOverlay.classList.add("show");
+    if (aimReticle) aimReticle.hidden = true;
     running = false;
     paused = false;
     sfx("lose");
   }
 
+  function populateRunSummary() {
+    let totalSec = 0;
+    let legitCount = 0;
+    LEVELS.forEach((_, idx) => {
+      if (progress.best[idx] != null) totalSec += progress.best[idx];
+      if (progress.clearMode && progress.clearMode[idx] === "legit") legitCount += 1;
+    });
+    if (sumTime) sumTime.textContent = totalSec.toFixed(1) + "s";
+    if (sumLegit) sumLegit.textContent = legitCount + " / " + LEVELS.length;
+    if (sumAwards) sumAwards.textContent = progress.achievements.length + " / " + ACHIEVEMENTS.length;
+    if (sumEdits) sumEdits.textContent = String(progress.edits || 0);
+  }
+
   function winGame() {
+    populateRunSummary();
     winOverlay.classList.add("show");
+    if (aimReticle) aimReticle.hidden = true;
     running = false;
     paused = false;
     sfx("win");
@@ -1411,19 +1522,56 @@
     if (!statePanel.hidden) updateStatePanel();
   }
 
+  function disableCheat(code) {
+    activeCheats.delete(code);
+    const gs = window.gameState;
+    switch (code) {
+      case "UDA": gs.jumpPower = DEFAULT_JUMP; break;
+      case "XITO": gs.speed = lvl && lvl.speedLock ? lvl.speedLock : DEFAULT_SPEED; break;
+      case "AMAR": gs.invincible = false; break;
+      case "SANO":
+      case "THULO": gs.size = DEFAULT_SIZE; break;
+      case "AKASH": gs.gravity = 1; break;
+      case "UDNA": gs.fly = false; break;
+      case "BHOOT": gs.ghost = false; break;
+    }
+    syncCheatFx();
+    updateCheatLine();
+    updateHud(gs);
+    sfx("ui");
+    showToast("Turned off " + code);
+  }
+
   function updateCheatLine() {
     if (!cheatLine) return;
     if (activeCheats.size === 0) {
       cheatLine.hidden = true;
-      cheatLine.textContent = "";
-    } else {
-      cheatLine.hidden = false;
-      cheatLine.textContent = "Active codes: " + Array.from(activeCheats).join("  ·  ");
+      cheatLine.innerHTML = "";
+      return;
     }
+    cheatLine.hidden = false;
+    cheatLine.innerHTML = "";
+    const lbl = document.createElement("span");
+    lbl.className = "cheat-line-label";
+    lbl.textContent = "Active (click to disable):";
+    cheatLine.appendChild(lbl);
+    activeCheats.forEach(code => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "cheat-chip";
+      chip.title = "Turn off " + code;
+      chip.textContent = code + " ";
+      const x = document.createElement("span");
+      x.textContent = "×";
+      chip.appendChild(x);
+      chip.addEventListener("click", () => disableCheat(code));
+      cheatLine.appendChild(chip);
+    });
   }
 
   function applyCheat(cheat) {
     activeCheats.add(cheat.code);
+    cheatedThisLevel = true;
     if (progress.cheats.indexOf(cheat.code) === -1) {
       progress.cheats.push(cheat.code);
       saveProgress();
@@ -1548,6 +1696,11 @@
       } else {
         showToast("Hazard damage set to " + val, "cheat");
       }
+      editedThisLevel = true;
+      progress.edits = (progress.edits || 0) + 1;
+      progress.hasEditedObstacle = true;
+      saveProgress();
+      stage.querySelectorAll(".click-me-hint").forEach(elHint => elHint.remove());
       spawnPuff(p.x, p.y, 10, "cheat");
       sfx("ui");
       unlockAchievement("dom");
@@ -1598,10 +1751,19 @@
   stage.addEventListener("pointermove", e => {
     const p = pointerWorld(e);
     aimX = p.x; aimY = p.y;
+    if (aimReticle && !welcomeActive && !paused && running && e.pointerType !== "touch") {
+      aimReticle.hidden = false;
+      aimReticle.style.left = p.x + "px";
+      aimReticle.style.top = p.y + "px";
+      aimReticle.classList.toggle("ghost", !!(window.gameState.ghost || activeCheats.has("BHOOT")));
+    }
   });
   stage.addEventListener("pointerup", () => { mouseDown = false; });
   stage.addEventListener("pointercancel", () => { mouseDown = false; });
-  stage.addEventListener("pointerleave", () => { mouseDown = false; });
+  stage.addEventListener("pointerleave", () => {
+    mouseDown = false;
+    if (aimReticle) aimReticle.hidden = true;
+  });
 
   /* ── keyboard input ── */
   document.addEventListener("keydown", e => {
@@ -1819,6 +1981,40 @@
     });
   });
 
+  updateMusicBtn();
+  if (musicBtn) musicBtn.addEventListener("click", () => {
+    progress.music = !progress.music;
+    saveProgress();
+    updateMusicBtn();
+    if (progress.music) { ensureAudio(true); startMusic(); }
+    else stopMusic();
+  });
+
+  if (casualCheck) {
+    casualCheck.checked = !!progress.casual;
+    casualCheck.addEventListener("change", () => {
+      progress.casual = casualCheck.checked;
+      saveProgress();
+      showToast(progress.casual ? "Casual mode ON — Manual stays unlocked on death" : "Casual mode OFF — Manual locks on death");
+    });
+  }
+
+  if (copySummaryBtn) copySummaryBtn.addEventListener("click", () => {
+    const summaryText =
+      "ROOTRUN ALL CLEAR — " + (sumTime ? sumTime.textContent : "") +
+      " | Legit: " + (sumLegit ? sumLegit.textContent : "") +
+      " | Awards: " + (sumAwards ? sumAwards.textContent : "") +
+      " | Rules edited: " + (sumEdits ? sumEdits.textContent : "");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(summaryText).then(
+        () => showToast("Summary copied!", "cheat"),
+        () => showToast(summaryText)
+      );
+    } else {
+      showToast(summaryText);
+    }
+  });
+
   updateSoundBtn();
   if (soundBtn) soundBtn.addEventListener("click", () => {
     progress.sound = !progress.sound;
@@ -1859,6 +2055,9 @@
     if (resetConfirmNote) resetConfirmNote.hidden = true;
     resetProgressBtn.textContent = "Reset all progress";
     resetProgress();
+    stopMusic();
+    updateMusicBtn();
+    if (casualCheck) casualCheck.checked = !!progress.casual;
     updateSoundBtn();
     updateProgressUI();
     renderAchievements();
@@ -1889,6 +2088,9 @@
     prev() { jumpToLevel(currentLevelIndex); },
     reset() {
       resetProgress();
+      stopMusic();
+      updateMusicBtn();
+      if (casualCheck) casualCheck.checked = !!progress.casual;
       updateSoundBtn();
       updateProgressUI();
       renderAchievements();
@@ -2242,15 +2444,26 @@
       const idx = currentLevelIndex;
       const elapsed = (performance.now() - levelStartTime) / 1000;
       const prevBest = progress.best[idx];
-      if (prevBest == null || elapsed < prevBest) {
+      const isNewBest = prevBest == null || elapsed < prevBest;
+      if (isNewBest) {
         progress.best[idx] = Math.round(elapsed * 100) / 100;
       }
+      const mode = (!cheatedThisLevel && !editedThisLevel) ? "legit" : "hacked";
+      if (!progress.clearMode) progress.clearMode = {};
+      if (progress.clearMode[idx] !== "legit") progress.clearMode[idx] = mode;
       if (progress.cleared.indexOf(idx) === -1) progress.cleared.push(idx);
       if (idx + 1 > progress.maxReached && idx + 1 < LEVELS.length) {
         progress.maxReached = idx + 1;
       }
       saveProgress();
       updateProgressUI();
+      showToast(
+        "Cleared " + formatLevelName(LEVELS[idx].name).code +
+        " in " + elapsed.toFixed(1) + "s" +
+        (isNewBest ? " (New Best)" : "") +
+        (mode === "legit" ? " · Legit" : ""),
+        mode === "legit" ? "cheat" : ""
+      );
       if (elapsed <= 10) unlockAchievement("speed");
       if (idx === 0) unlockAchievement("boot");
       sfx("goal");
@@ -2327,6 +2540,7 @@
   updateManualBtn(false);
   updateProgressUI();
   renderAchievements();
+  if (progress.music) startMusic();
   if (progress.seenWelcome) {
     welcomeActive = false;
     if (welcomeOverlay) welcomeOverlay.classList.remove("show");
